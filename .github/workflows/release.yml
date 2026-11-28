@@ -23,26 +23,26 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
 
-      - name: Decode signing keystore
+      - name: Decode signing keystore from base64 secret
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > ./release-keystore.jks
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release-keystore.jks
+          echo "KEYSTORE_FILE=$PWD/release-keystore.jks" >> $GITHUB_ENV
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
 
-      - name: Build release APK
+      - name: Set signing environment variables
         run: |
-          ./gradlew :app:assembleRelease \
-            -PMEGA_KEYSTORE_FILE=$PWD/release-keystore.jks \
-            -PMEGA_KEYSTORE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}" \
-            -PMEGA_KEY_ALIAS="${{ secrets.KEY_ALIAS }}" \
-            -PMEGA_KEY_PASSWORD="${{ secrets.KEY_PASSWORD }}"
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          echo "MEGA_KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
+          echo "MEGA_KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> $GITHUB_ENV
+          echo "MEGA_KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> $GITHUB_ENV
 
-      - name: Verify APK exists
+      - name: Build release APK (signed)
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Verify signed APK exists
         run: ls -la app/build/outputs/apk/release/app-release.apk
 
       - name: Create GitHub Release
