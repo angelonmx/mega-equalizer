@@ -54,13 +54,33 @@
                         android:selectAllOnFocus="true" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/buttonTemplate"
-                    style="@style/Widget.MegaEqualizer.Button.Secondary"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_s"
-                    android:text="@string/template_button" />
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonTemplate"
+                        style="@style/Widget.MegaEqualizer.Button.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/space_xs"
+                        android:layout_weight="1"
+                        android:maxLines="2"
+                        android:text="@string/template_button" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonImportClipboard"
+                        style="@style/Widget.MegaEqualizer.Button.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_xs"
+                        android:layout_weight="1"
+                        android:maxLines="2"
+                        android:text="@string/import_from_clipboard" />
+                </LinearLayout>
 
                 <TextView
                     style="@style/Widget.MegaEqualizer.SectionHeading"

@@ -60,9 +60,9 @@
             android:layout_marginStart="@dimen/space_xs"
             android:layout_marginEnd="@dimen/space_xs"
             android:layout_weight="1"
-            android:max="24"
+            android:max="48"
             android:min="0"
-            android:progress="12" />
+            android:progress="24" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonIncrease"

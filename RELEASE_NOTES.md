@@ -1,45 +1,58 @@
-# Mega Equalizer 2.0
+# Mega Equalizer 2.0.2
 
-Esta versión añade ecualización simultánea de varias salidas de audio y mejora la cobertura de llamadas, accesibilidad y dispositivos Bluetooth.
+Esta versión amplía el ecualizador a 20 bandas y añade importación, exportación y gestión múltiple de presets en formato `.ppq`.
 
 ## Lo más importante
 
-- **Varias salidas de audio a la vez**: Mega Equalizer detecta todas las salidas conectadas (altavoz, auriculares, USB, HDMI, Bluetooth y otras) y aplica a cada una el preset que tenga asignado. Funciona con equipos que reproducen sonido independiente en dos salidas, por ejemplo el altavoz del teléfono y un altavoz Bluetooth.
-- **Sin doble ecualización**: cuando dos salidas conectadas usan presets distintos, el efecto global de la sesión 0 se desactiva y cada salida se ecualiza mediante su propio efecto por sesión.
-- **Preset correcto en Cobertura total**: el análisis de `dumpsys audio` ahora identifica la salida de cada sesión (tipo de dispositivo y dirección Bluetooth). Cada sesión recibe el preset de su salida real, no el de la salida principal.
-- **Llamadas y TalkBack**: la estrategia de accesibilidad se ecualiza con el preset del altavoz, y las llamadas con el preset de su salida (por ejemplo, Bluetooth).
-- **Receptores de sesiones**: los reproductores que anuncian su sesión de audio reciben el preset de la primera salida conectada, con el altavoz como respaldo.
-- **Batería**: nuevo permiso para solicitar la exención de optimizaciones de batería desde Ajustes y evitar que el sistema detenga el servicio.
-- **Documentación y avisos de terceros** actualizados para 2.0.
+- **20 bandas de 20 Hz a 20 kHz**: el ecualizador cubre ahora 20, 30, 45, 65, 100, 150, 220, 320, 470, 700, 1 000, 1 500, 2 200, 3 200, 4 700, 6 800, 10 000, 13 500, 17 000 y 20 000 Hz.
+- **Pasos de 0,5 dB**: las bandas y el preamp se ajustan entre −12,0 dB y +12,0 dB en incrementos de medio decibelio. Los botones `−` / `+` y TalkBack usan el mismo paso.
+- **Migración automática**: los presets de 10 bandas guardados en versiones anteriores se convierten a las 20 bandas mediante interpolación logarítmica. Se conservan sus valores, asignaciones y nombres.
+- **Formato `.ppq`**: exporta los presets seleccionados a un archivo `.ppq` con `format`, `version`, `exported_at` y la lista de presets. Cada preset incluye `id`, `name`, `preamp_db` y `bands` con `freq_hz` y `gain_db`.
+- **Importación completa**: el selector del sistema acepta archivos `.ppq` o JSON. La app valida la estructura, importa todos los presets y resuelve nombres e identificadores duplicados.
+- **Importar desde el portapapeles**: nuevo botón en el editor, junto a **Cargar plantillas**. Acepta un preset individual o el contenedor completo y carga los valores inmediatamente.
+- **Selección múltiple**: el menú **Más opciones** de la lista permite seleccionar presets, seleccionar o deseleccionar todos, exportar o compartir los seleccionados y eliminarlos tras confirmar.
+- **Preamp y limitador**: se mantiene la ganancia previa y el limitador del motor para reducir la distorsión cuando se suben varias bandas.
 
-## Cómo funciona la ecualización de varias salidas
+## Cómo migrar tus presets
 
-1. Conecta dos o más salidas de audio, por ejemplo el altavoz del teléfono y un altavoz Bluetooth.
-2. Asigna un preset a cada salida en **Dispositivos**.
-3. Mega Equalizer aplica cada preset a su salida. Si los presets son distintos, usa efectos por sesión para no aplicar el mismo ecualizador a todas las salidas.
+No hay que hacer nada. Al abrir la app, cada preset de 10 bandas se convierte a las 20 bandas la primera vez que se lee. Las frecuencias antiguas se interpolan de forma logarítmica sobre las nuevas, y los valores se redondean al paso de 0,5 dB. Después puedes editar cualquier banda o exportar el preset a `.ppq`.
 
-En **Cobertura total**, el preset se elige según la salida detectada para cada sesión. Así, una llamada por Bluetooth usa el preset Bluetooth y TalkBack usa el preset del altavoz.
+## Formato `.ppq`
 
-## Requisitos y límites
+Ejemplo abreviado:
 
-- **Android 8.1 (API 27) o superior**.
-- La **Cobertura total** por ADB necesita Android 11 o superior para el emparejamiento inalámbrico. En Android 8.1–10 se puede usar root o un puerto 5555 ya autorizado.
-- Shizuku es opcional y debe estar instalado, activo y autorizado para Mega Equalizer.
-- La cobertura total depende de que Android y el fabricante permitan crear efectos sobre cada sesión o estrategia. Algunos dispositivos bloquean efectos en sesiones de accesibilidad.
-- Ninguna app normal puede autoconcederse `MODIFY_AUDIO_ROUTING`; Shizuku o root son las vías privilegiadas. Mega Equalizer nunca eleva privilegios por su cuenta.
-- Los sonidos que no crean una sesión de audio propia y los sonidos muy cortos pueden quedar sin ecualizar.
+```json
+{
+  "format": "ppq",
+  "version": 1,
+  "exported_at": "2026-11-29T12:00:00Z",
+  "presets": [
+    {
+      "id": "…",
+      "name": "Auriculares",
+      "preamp_db": 0.0,
+      "bands": [
+        { "freq_hz": 20, "gain_db": 0.0 },
+        { "freq_hz": 30, "gain_db": 0.0 }
+      ]
+    }
+  ]
+}
+```
 
-## Actualización desde 1.6.1
+La importación también acepta un único objeto de preset, sin el contenedor. Si el archivo contiene varios presets con el mismo nombre que uno existente, se renombran automáticamente con un número entre paréntesis.
 
-`versionCode` 2000. La app comprueba la actualización al abrirse, elige el APK de la arquitectura real del dispositivo y verifica el SHA-256, el nombre del paquete y el `versionCode` antes de ofrecer la instalación. Los presets, asignaciones, dispositivos y ajustes existentes se conservan. La firma es la misma que en versiones anteriores.
+## Actualización desde 2.0
+
+`versionCode` 2001. La app comprueba la actualización al abrirse, elige el APK de la arquitectura real del dispositivo y verifica el SHA-256, el nombre del paquete y el `versionCode` antes de ofrecer la instalación. Los presets, asignaciones, dispositivos y ajustes existentes se conservan. La firma es la misma que en versiones anteriores.
 
 ## APK incluidos
 
 | Archivo | Arquitectura |
 | --- | --- |
-| `mega-equalizer-2.0-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
-| `mega-equalizer-2.0-armeabi-v7a.apk` | ARM de 32 bits |
-| `mega-equalizer-2.0-universal.apk` | ARM64, ARMv7 y x86_64 |
+| `mega-equalizer-2.0.2-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
+| `mega-equalizer-2.0.2-armeabi-v7a.apk` | ARM de 32 bits |
+| `mega-equalizer-2.0.2-universal.apk` | ARM64, ARMv7 y x86_64 |
 
 El release incluye además `version.json` con los SHA-256 de los tres APK.
 

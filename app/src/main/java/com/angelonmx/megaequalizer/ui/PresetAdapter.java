@@ -15,23 +15,30 @@ import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.checkbox.MaterialCheckBox;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
-/** Accessible list of presets with edit and overflow actions. */
+/** Accessible list of presets with edit, overflow and multi-selection actions. */
 public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
 
     public interface Listener {
         void onEdit(Preset preset);
 
         void onMore(Preset preset, View anchor);
+
+        void onSelectionChanged(int selectedCount);
     }
 
     private final Context context;
     private final PresetRepository repository;
     private final Listener listener;
     private final List<Preset> presets = new ArrayList<>();
+    private final Set<String> selectedIds = new LinkedHashSet<>();
+    private boolean selectionMode;
 
     public PresetAdapter(Context context, Listener listener) {
         this.context = context;
@@ -44,7 +51,74 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
         if (values != null) {
             presets.addAll(values);
         }
+        Set<String> available = new LinkedHashSet<>();
+        for (Preset preset : presets) {
+            available.add(preset.id);
+        }
+        selectedIds.retainAll(available);
         notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void setSelectionMode(boolean enabled) {
+        if (selectionMode == enabled) {
+            return;
+        }
+        selectionMode = enabled;
+        if (!enabled) {
+            selectedIds.clear();
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public boolean isSelectionMode() {
+        return selectionMode;
+    }
+
+    public int getSelectedCount() {
+        return selectedIds.size();
+    }
+
+    public List<Preset> getSelectedPresets() {
+        List<Preset> result = new ArrayList<>();
+        for (Preset preset : presets) {
+            if (selectedIds.contains(preset.id)) {
+                result.add(preset);
+            }
+        }
+        return result;
+    }
+
+    public void selectAll() {
+        for (Preset preset : presets) {
+            selectedIds.add(preset.id);
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void clearSelection() {
+        selectedIds.clear();
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void toggleSelection(Preset preset) {
+        if (preset == null) {
+            return;
+        }
+        if (!selectedIds.remove(preset.id)) {
+            selectedIds.add(preset.id);
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    private void notifySelectionChanged() {
+        if (listener != null) {
+            listener.onSelectionChanged(selectedIds.size());
+        }
     }
 
     @NonNull
@@ -85,9 +159,33 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
                 R.string.more_options,
                 preset.name
         ));
-        holder.card.setContentDescription(preset.name + ". "
-                + holder.summary.getText() + ". " + holder.devices.getText());
-        holder.card.setOnClickListener(view -> listener.onEdit(preset));
+
+        boolean selected = selectedIds.contains(preset.id);
+        holder.checkPreset.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
+        holder.checkPreset.setChecked(selected);
+        holder.checkPreset.setContentDescription(context.getString(
+                R.string.select_preset_description_format,
+                preset.name
+        ));
+        holder.edit.setVisibility(selectionMode ? View.GONE : View.VISIBLE);
+        holder.more.setVisibility(selectionMode ? View.GONE : View.VISIBLE);
+
+        String description = preset.name + ". "
+                + holder.summary.getText() + ". " + holder.devices.getText();
+        if (selectionMode) {
+            description += ". " + context.getString(
+                    selected ? R.string.preset_selected_state : R.string.preset_not_selected_state
+            );
+        }
+        holder.card.setContentDescription(description);
+        holder.card.setOnClickListener(view -> {
+            if (selectionMode) {
+                toggleSelection(preset);
+            } else {
+                listener.onEdit(preset);
+            }
+        });
+        holder.checkPreset.setOnClickListener(view -> toggleSelection(preset));
         holder.edit.setOnClickListener(view -> listener.onEdit(preset));
         holder.more.setOnClickListener(view -> listener.onMore(preset, view));
     }
@@ -98,18 +196,12 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
     }
 
     public static String gainText(Context context, float gain) {
-        int rounded = Math.round(gain);
-        if (rounded == 0) {
-            return context.getString(R.string.gain_value_zero);
-        }
-        if (rounded > 0) {
-            return context.getString(R.string.gain_value_positive, rounded);
-        }
-        return context.getString(R.string.gain_value_negative, Math.abs(rounded));
+        return GainText.signed(context, gain);
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
         final MaterialCardView card;
+        final MaterialCheckBox checkPreset;
         final TextView name;
         final TextView summary;
         final TextView devices;
@@ -119,6 +211,7 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
         Holder(@NonNull View itemView) {
             super(itemView);
             card = (MaterialCardView) itemView;
+            checkPreset = itemView.findViewById(R.id.checkPreset);
             name = itemView.findViewById(R.id.textPresetName);
             summary = itemView.findViewById(R.id.textPresetSummary);
             devices = itemView.findViewById(R.id.textPresetDevices);

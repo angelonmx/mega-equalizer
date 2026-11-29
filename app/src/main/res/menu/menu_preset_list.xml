@@ -6,4 +6,9 @@
         android:icon="@drawable/ic_add"
         android:title="@string/create_preset"
         app:showAsAction="always" />
+    <item
+        android:id="@+id/action_more"
+        android:icon="@drawable/ic_more_vert"
+        android:title="@string/more_options_short"
+        app:showAsAction="always" />
 </menu>

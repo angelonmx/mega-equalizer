@@ -189,37 +189,52 @@ public final class PresetRepository {
         if (TextUtils.isEmpty(id)) {
             return;
         }
+        deletePresets(Collections.singleton(id));
+    }
+
+    /** Deletes several presets and their assignments in a single write. */
+    public synchronized void deletePresets(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        Set<String> targets = new HashSet<>(ids);
         List<Preset> presets = getPresets();
-        presets.removeIf(preset -> id.equals(preset.id));
-        writePresets(presets);
+        boolean changed = presets.removeIf(preset -> targets.contains(preset.id));
+        if (changed) {
+            writePresets(presets);
+        }
 
         JSONObject assignments = readObject(KEY_ASSIGNMENTS);
         Iterator<String> assignmentKeys = assignments.keys();
         List<String> removeAssignments = new ArrayList<>();
         while (assignmentKeys.hasNext()) {
             String key = assignmentKeys.next();
-            if (id.equals(assignments.optString(key))) {
+            if (targets.contains(assignments.optString(key))) {
                 removeAssignments.add(key);
             }
         }
         for (String key : removeAssignments) {
             assignments.remove(key);
         }
-        writeObject(KEY_ASSIGNMENTS, assignments);
+        if (!removeAssignments.isEmpty()) {
+            writeObject(KEY_ASSIGNMENTS, assignments);
+        }
 
         JSONObject overrides = readObject(KEY_APP_OVERRIDES);
         Iterator<String> overrideKeys = overrides.keys();
         List<String> removeOverrides = new ArrayList<>();
         while (overrideKeys.hasNext()) {
             String key = overrideKeys.next();
-            if (id.equals(overrides.optString(key))) {
+            if (targets.contains(overrides.optString(key))) {
                 removeOverrides.add(key);
             }
         }
         for (String key : removeOverrides) {
             overrides.remove(key);
         }
-        writeObject(KEY_APP_OVERRIDES, overrides);
+        if (!removeOverrides.isEmpty()) {
+            writeObject(KEY_APP_OVERRIDES, overrides);
+        }
     }
 
     public synchronized boolean isNameTaken(String name, String excludedId) {
@@ -240,6 +255,84 @@ public final class PresetRepository {
             index++;
         }
         return candidate;
+    }
+
+    /** Summary of a bulk import, used to build the confirmation message. */
+    public static final class ImportResult {
+        public final int imported;
+        public final int renamed;
+        public final List<String> names;
+
+        ImportResult(int imported, int renamed, List<String> names) {
+            this.imported = imported;
+            this.renamed = renamed;
+            this.names = Collections.unmodifiableList(new ArrayList<>(names));
+        }
+    }
+
+    /**
+     * Adds all the given presets, generating new ids when they collide with
+     * existing ones and renaming duplicates. Importing never replaces or
+     * removes an existing preset.
+     */
+    public synchronized ImportResult importPresets(List<Preset> incoming) {
+        List<Preset> presets = getPresets();
+        Set<String> usedIds = new HashSet<>();
+        Set<String> usedNames = new HashSet<>();
+        for (Preset preset : presets) {
+            if (!TextUtils.isEmpty(preset.id)) {
+                usedIds.add(preset.id);
+            }
+            usedNames.add(normalizeName(preset.name));
+        }
+
+        int imported = 0;
+        int renamed = 0;
+        List<String> names = new ArrayList<>();
+        if (incoming != null) {
+            for (Preset source : incoming) {
+                if (source == null) {
+                    continue;
+                }
+                Preset copy = source.copy();
+                if (TextUtils.isEmpty(copy.id) || usedIds.contains(copy.id)) {
+                    copy.id = UUID.randomUUID().toString();
+                }
+                usedIds.add(copy.id);
+
+                String base = copy.name == null ? "" : copy.name.trim();
+                if (TextUtils.isEmpty(base)) {
+                    base = context.getString(R.string.imported_preset_default_name);
+                }
+                String candidate = base;
+                int index = 2;
+                while (usedNames.contains(normalizeName(candidate))) {
+                    candidate = context.getString(
+                            R.string.preset_name_numbered_format,
+                            base,
+                            index
+                    );
+                    index++;
+                }
+                if (!candidate.equals(base)) {
+                    renamed++;
+                }
+                copy.name = candidate;
+                copy.updatedAt = System.currentTimeMillis();
+                usedNames.add(normalizeName(candidate));
+                presets.add(copy);
+                names.add(candidate);
+                imported++;
+            }
+        }
+        if (imported > 0) {
+            writePresets(presets);
+        }
+        return new ImportResult(imported, renamed, names);
+    }
+
+    private static String normalizeName(String name) {
+        return name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
     }
 
     private void writePresets(List<Preset> presets) {

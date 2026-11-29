@@ -505,17 +505,44 @@ public class EqualizerService extends Service {
     }
 
     private Notification buildNotification(String overrideText) {
-        String text = overrideText;
-        if (text == null) {
-            String presetName = repository.getActivePresetName();
-            String deviceName = repository.getActiveDeviceName();
-            if (presetName == null || presetName.isEmpty()) {
+        String compactText = overrideText;
+        String expandedText = overrideText;
+
+        if (overrideText == null) {
+            List<AudioRoute> routes = AudioRouteManager.listConnectedOutputs(this);
+            boolean accessibilityEnabled = AccessibilityUtils.isServiceEnabled(this);
+            boolean perApp = repository.isPerAppEnabled() && accessibilityEnabled;
+            String foregroundPackage = perApp ? repository.getForegroundPackage() : "";
+
+            List<String> lines = new ArrayList<>();
+            for (AudioRoute route : routes) {
+                Preset resolved = repository.resolvePreset(route, foregroundPackage, perApp);
+                String presetLabel = (resolved == null || resolved.name == null || resolved.name.isEmpty())
+                        ? getString(R.string.no_preset_short)
+                        : resolved.name;
+                lines.add(getString(R.string.notification_output_preset_format, route.displayName(this), presetLabel));
+            }
+
+            if (lines.isEmpty()) {
+                String presetName = repository.getActivePresetName();
+                String deviceName = repository.getActiveDeviceName();
                 if (deviceName == null || deviceName.isEmpty()) {
                     deviceName = AudioRouteManager.getCurrentRoute(this).displayName(this);
                 }
-                text = getString(R.string.notification_text_no_preset_format, deviceName);
+                if (presetName == null || presetName.isEmpty()) {
+                    compactText = getString(R.string.notification_text_no_preset_format, deviceName);
+                } else {
+                    compactText = getString(R.string.notification_text_format, presetName, deviceName);
+                }
+                expandedText = compactText;
             } else {
-                text = getString(R.string.notification_text_format, presetName, deviceName);
+                expandedText = android.text.TextUtils.join("\n", lines);
+                if (lines.size() == 1) {
+                    compactText = lines.get(0).replaceFirst("^•\s*", "");
+                } else {
+                    compactText = getString(R.string.notification_outputs_summary_format, lines.size())
+                            + " · " + lines.get(0).replaceFirst("^•\s*", "");
+                }
             }
         }
 
@@ -528,19 +555,19 @@ public class EqualizerService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        Intent disableIntent = new Intent(this, EqualizerService.class).setAction(ACTION_DISABLE);
-        PendingIntent disablePending = PendingIntent.getService(
+        Intent stopIntent = new Intent(this, EqualizerService.class).setAction(ACTION_STOP);
+        PendingIntent stopPending = PendingIntent.getService(
                 this,
                 2,
-                disableIntent,
+                stopIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_equalizer_notification)
                 .setContentTitle(getString(R.string.notification_title))
-                .setContentText(text)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setContentText(compactText)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(expandedText))
                 .setContentIntent(openPending)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -552,8 +579,13 @@ public class EqualizerService extends Service {
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .addAction(
                         R.drawable.ic_equalizer_notification,
-                        getString(R.string.notification_action_disable),
-                        disablePending
+                        getString(R.string.notification_action_open),
+                        openPending
+                )
+                .addAction(
+                        R.drawable.ic_equalizer_notification,
+                        getString(R.string.notification_action_stop_service),
+                        stopPending
                 )
                 .build();
     }

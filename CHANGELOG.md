@@ -2,6 +2,36 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0.1 - 2026-11-29
+
+### Ecualizador de 20 bandas
+
+- Nuevas bandas: 20, 30, 45, 65, 100, 150, 220, 320, 470, 700, 1 000, 1 500, 2 200, 3 200, 4 700, 6 800, 10 000, 13 500, 17 000 y 20 000 Hz.
+- Ganancia de −12,0 dB a +12,0 dB en pasos de 0,5 dB, tanto en las bandas como en el preamp.
+- Los botones `−` / `+` y las acciones de TalkBack cambian medio decibelio.
+- Los presets de 10 bandas guardados por versiones anteriores se convierten automáticamente mediante interpolación logarítmica; no hay que volver a crearlos.
+- Las plantillas se adaptan a las 20 bandas y el motor usa las nuevas frecuencias en `DynamicsProcessing` y en el ecualizador del sistema.
+
+### Importar y exportar presets
+
+- Nuevo formato `.ppq` con `format`, `version`, `exported_at` y una lista de presets con `id`, `name`, `preamp_db` y `bands` (`freq_hz`, `gain_db`).
+- Exportación de uno o varios presets mediante el selector de archivos del sistema y opción para compartirlos.
+- Importación de archivos `.ppq` o JSON desde el selector del sistema, con validación de estructura y carga de todos los presets.
+- Los nombres duplicados se renombran automáticamente con un número; los identificadores repetidos reciben uno nuevo.
+- El editor incorpora **Importar desde el portapapeles**, junto a **Cargar plantillas**. Acepta tanto un preset individual como el contenedor completo y carga los valores al instante.
+
+### Gestión de presets
+
+- Nuevo menú **Más opciones** en la lista de presets.
+- Selección múltiple con casillas, seleccionar todos, deseleccionar todos y contador de seleccionados.
+- Exportar o compartir los presets seleccionados y eliminarlos tras una confirmación.
+- Los cambios se conservan al volver del editor y las asignaciones de los presets eliminados se limpian en bloque.
+
+### Calidad y publicación
+
+- Se mantienen exactamente tres APK: `arm64-v8a`, `armeabi-v7a` y universal, firmados con la misma clave.
+- Notas de la versión, novedades dentro de la app y documentación actualizadas para 2.0.1.
+
 ## 2.0 - 2026-11-27
 
 ### Varias salidas de audio a la vez

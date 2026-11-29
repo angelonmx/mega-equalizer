@@ -1,9 +1,9 @@
-Novedades de Mega Equalizer 2.0
+Novedades de Mega Equalizer 2.0.1
 
-• Varias salidas de audio a la vez: la app detecta todas las salidas conectadas y aplica a cada una su preset asignado.
-• Compatible con equipos que reproducen sonido independiente en dos salidas, como el altavoz del teléfono y un altavoz Bluetooth.
-• Si dos salidas usan presets distintos, se desactiva el efecto global para evitar la doble ecualización y cada salida usa su propio efecto por sesión.
-• Cobertura total por salida: el análisis de dumpsys audio identifica el tipo de dispositivo y la dirección Bluetooth de cada sesión.
-• Cada sesión recibe el preset de su salida real; las llamadas por Bluetooth usan el preset Bluetooth y TalkBack usa el preset del altavoz.
-• Nuevo permiso para solicitar la exención de optimizaciones de batería desde Ajustes.
-• Documentación y avisos de terceros actualizados para 2.0.
+• Ecualizador de 20 bandas, de 20 Hz a 20 kHz, con ajustes en pasos de 0,5 dB entre −12 dB y +12 dB.
+• Los presets de 10 bandas guardados se convierten automáticamente a las 20 bandas, sin perder su forma.
+• Nuevo botón «Importar desde el portapapeles» en el editor: acepta un preset suelto o un archivo .ppq completo.
+• Importación y exportación de presets en formato .ppq, con validación, nombres duplicados resueltos y compatibilidad con JSON.
+• La lista de presets incluye selección múltiple, seleccionar o deseleccionar todo, exportar o compartir los seleccionados y eliminarlos tras confirmar.
+• El preamp y el limitador del motor siguen protegiendo la salida frente a la distorsión.
+• Documentación y notas de la versión actualizadas para 2.0.1.
