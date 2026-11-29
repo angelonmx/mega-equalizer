@@ -1,9 +1,12 @@
 package com.angelonmx.megaequalizer;
 
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -12,13 +15,17 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.navigation.NavigationView;
 
-/** Shared edge-to-edge and toolbar behavior. */
+/** Shared edge-to-edge, accessible drawer and toolbar behavior. */
 public abstract class BaseActivity extends AppCompatActivity {
 
     private boolean edgeToEdgeConfigured;
+    private DrawerLayout drawerLayout;
+    private NavigationView navigationView;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -78,6 +85,100 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (toolbar != null) {
             toolbar.setNavigationContentDescription(R.string.back);
             toolbar.setNavigationOnClickListener(view -> getOnBackPressedDispatcher().onBackPressed());
+        }
+        return toolbar;
+    }
+
+    protected MaterialToolbar setupDrawerToolbar(int activeNavId) {
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        View root = findViewById(R.id.root);
+        if (toolbar == null || !(root instanceof ViewGroup)) {
+            return toolbar;
+        }
+        ViewGroup rootGroup = (ViewGroup) root;
+        if (drawerLayout == null) {
+            View existingDrawer = rootGroup.findViewById(R.id.drawerLayout);
+            if (existingDrawer instanceof DrawerLayout) {
+                drawerLayout = (DrawerLayout) existingDrawer;
+                navigationView = drawerLayout.findViewById(R.id.navigationView);
+            } else if (rootGroup.getChildCount() > 0) {
+                View contentChild = rootGroup.getChildAt(0);
+                rootGroup.removeView(contentChild);
+
+                DrawerLayout createdDrawer = new DrawerLayout(this);
+                createdDrawer.setId(R.id.drawerLayout);
+                createdDrawer.setLayoutParams(new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                ));
+                createdDrawer.addView(contentChild, new DrawerLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                ));
+
+                NavigationView nav = new NavigationView(this);
+                nav.setId(R.id.navigationView);
+                DrawerLayout.LayoutParams navParams = new DrawerLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        Gravity.START
+                );
+                nav.setLayoutParams(navParams);
+                nav.inflateHeaderView(R.layout.nav_header);
+                nav.inflateMenu(R.menu.menu_drawer);
+                createdDrawer.addView(nav);
+
+                rootGroup.addView(createdDrawer);
+                drawerLayout = createdDrawer;
+                navigationView = nav;
+            }
+        }
+
+        if (drawerLayout != null && navigationView != null) {
+            if (activeNavId != 0) {
+                navigationView.setCheckedItem(activeNavId);
+            }
+            toolbar.setNavigationIcon(R.drawable.ic_equalizer);
+            toolbar.setNavigationContentDescription(R.string.nav_drawer_open);
+            toolbar.setNavigationOnClickListener(v -> {
+                if (drawerLayout.isDrawerOpen(Gravity.START)) {
+                    drawerLayout.closeDrawer(Gravity.START);
+                    announce(getString(R.string.nav_drawer_close));
+                } else {
+                    drawerLayout.openDrawer(Gravity.START);
+                    announce(getString(R.string.nav_drawer_open));
+                }
+            });
+            navigationView.setNavigationItemSelectedListener(item -> {
+                int id = item.getItemId();
+                drawerLayout.closeDrawer(Gravity.START);
+                if (id == activeNavId) {
+                    return true;
+                }
+                Intent target = null;
+                if (id == R.id.nav_home) {
+                    target = new Intent(this, MainActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                } else if (id == R.id.nav_presets) {
+                    target = new Intent(this, PresetListActivity.class);
+                } else if (id == R.id.nav_devices) {
+                    target = new Intent(this, DevicesActivity.class);
+                } else if (id == R.id.nav_settings) {
+                    target = new Intent(this, SettingsActivity.class);
+                } else if (id == R.id.nav_updates) {
+                    target = new Intent(this, UpdatesActivity.class);
+                } else if (id == R.id.nav_about) {
+                    target = new Intent(this, AboutActivity.class);
+                }
+                if (target != null) {
+                    startActivity(target);
+                    if (!(this instanceof MainActivity)) {
+                        finish();
+                    }
+                    return true;
+                }
+                return false;
+            });
         }
         return toolbar;
     }

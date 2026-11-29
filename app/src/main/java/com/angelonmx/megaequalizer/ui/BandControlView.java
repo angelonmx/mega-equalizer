@@ -7,6 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.angelonmx.megaequalizer.R;
+import com.angelonmx.megaequalizer.data.Preset;
 import com.google.android.material.button.MaterialButton;
 
 /** One labeled gain row with buttons and an accessible seek bar. */
@@ -41,8 +42,8 @@ public class BandControlView extends LinearLayout {
                 context.getString(R.string.increase_gain_format, accessibleLabel)
         );
 
-        decrease.setOnClickListener(v -> seekBar.changeGainBy(-1f));
-        increase.setOnClickListener(v -> seekBar.changeGainBy(1f));
+        decrease.setOnClickListener(v -> seekBar.changeGainBy(-Preset.GAIN_STEP));
+        increase.setOnClickListener(v -> seekBar.changeGainBy(Preset.GAIN_STEP));
 
         seekBar.setOnGainChangedListener((gain, fromUser) -> {
             updateValue();
@@ -72,19 +73,8 @@ public class BandControlView extends LinearLayout {
     }
 
     private void updateValue() {
-        int rounded = Math.round(seekBar.getGain());
-        String visible;
-        String accessible;
-        if (rounded == 0) {
-            visible = getContext().getString(R.string.gain_value_zero);
-            accessible = getContext().getString(R.string.gain_accessible_zero);
-        } else if (rounded > 0) {
-            visible = getContext().getString(R.string.gain_value_positive, rounded);
-            accessible = getContext().getString(R.string.gain_accessible_positive, rounded);
-        } else {
-            visible = getContext().getString(R.string.gain_value_negative, Math.abs(rounded));
-            accessible = getContext().getString(R.string.gain_accessible_negative, Math.abs(rounded));
-        }
+        String visible = GainText.signed(getContext(), seekBar.getGain());
+        String accessible = GainText.accessible(getContext(), seekBar.getGain());
         valueView.setText(visible);
         valueView.setContentDescription(accessible);
         labelView.setContentDescription(

@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Owns the Android audio effects. It first tries the modern 10-band
+ * Owns the Android audio effects. It first tries the modern 20-band
  * DynamicsProcessing effect on the global output mix, then falls back to the
  * device's built-in Equalizer. If the device does not allow global effects at
  * all, effects can still be attached to individual audio sessions opened by

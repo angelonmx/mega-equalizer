@@ -35,9 +35,7 @@ requieren se incluyen a continuación.
    Licencia: Apache 2.0.
 
 
-================================================================================
 LICENCIA BOUNCY CASTLE
-================================================================================
 
 Copyright (c) 2000 - 2026 The Legion of the Bouncy Castle Inc.
 (https://www.bouncycastle.org)
@@ -61,9 +59,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-================================================================================
 LICENCIA BSD DE 3 CLÁUSULAS (ADB STREAM)
-================================================================================
 
 Copyright (c) 2013 Cameron Gutman. All rights reserved.
 
@@ -94,9 +90,7 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
 
-================================================================================
 LICENCIA APACHE 2.0
-================================================================================
 
                                  Apache License
                            Version 2.0, January 2004
@@ -301,9 +295,7 @@ LICENCIA APACHE 2.0
    limitations under the License.
 
 
-================================================================================
 LICENCIA LGPL 3.0 (SPAKE2-JAVA)
-================================================================================
 
                    GNU LESSER GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

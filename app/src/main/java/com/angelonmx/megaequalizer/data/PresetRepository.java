@@ -44,6 +44,7 @@ public final class PresetRepository {
     public static final String KEY_AUTO_UPDATE = "auto_update";
     public static final String KEY_PER_APP_ENABLED = "per_app_enabled";
     public static final String KEY_THEME = "theme_mode";
+    public static final String KEY_BAND_COUNT = "band_count";
     public static final String KEY_LAST_UPDATE_CHECK = "last_update_check";
     public static final String KEY_FOREGROUND_PACKAGE = "foreground_package";
     public static final String KEY_STATUS_RUNNING = "status_running";
@@ -189,37 +190,52 @@ public final class PresetRepository {
         if (TextUtils.isEmpty(id)) {
             return;
         }
+        deletePresets(Collections.singleton(id));
+    }
+
+    /** Deletes several presets and their assignments in a single write. */
+    public synchronized void deletePresets(Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        Set<String> targets = new HashSet<>(ids);
         List<Preset> presets = getPresets();
-        presets.removeIf(preset -> id.equals(preset.id));
-        writePresets(presets);
+        boolean changed = presets.removeIf(preset -> targets.contains(preset.id));
+        if (changed) {
+            writePresets(presets);
+        }
 
         JSONObject assignments = readObject(KEY_ASSIGNMENTS);
         Iterator<String> assignmentKeys = assignments.keys();
         List<String> removeAssignments = new ArrayList<>();
         while (assignmentKeys.hasNext()) {
             String key = assignmentKeys.next();
-            if (id.equals(assignments.optString(key))) {
+            if (targets.contains(assignments.optString(key))) {
                 removeAssignments.add(key);
             }
         }
         for (String key : removeAssignments) {
             assignments.remove(key);
         }
-        writeObject(KEY_ASSIGNMENTS, assignments);
+        if (!removeAssignments.isEmpty()) {
+            writeObject(KEY_ASSIGNMENTS, assignments);
+        }
 
         JSONObject overrides = readObject(KEY_APP_OVERRIDES);
         Iterator<String> overrideKeys = overrides.keys();
         List<String> removeOverrides = new ArrayList<>();
         while (overrideKeys.hasNext()) {
             String key = overrideKeys.next();
-            if (id.equals(overrides.optString(key))) {
+            if (targets.contains(overrides.optString(key))) {
                 removeOverrides.add(key);
             }
         }
         for (String key : removeOverrides) {
             overrides.remove(key);
         }
-        writeObject(KEY_APP_OVERRIDES, overrides);
+        if (!removeOverrides.isEmpty()) {
+            writeObject(KEY_APP_OVERRIDES, overrides);
+        }
     }
 
     public synchronized boolean isNameTaken(String name, String excludedId) {
@@ -240,6 +256,84 @@ public final class PresetRepository {
             index++;
         }
         return candidate;
+    }
+
+    /** Summary of a bulk import, used to build the confirmation message. */
+    public static final class ImportResult {
+        public final int imported;
+        public final int renamed;
+        public final List<String> names;
+
+        ImportResult(int imported, int renamed, List<String> names) {
+            this.imported = imported;
+            this.renamed = renamed;
+            this.names = Collections.unmodifiableList(new ArrayList<>(names));
+        }
+    }
+
+    /**
+     * Adds all the given presets, generating new ids when they collide with
+     * existing ones and renaming duplicates. Importing never replaces or
+     * removes an existing preset.
+     */
+    public synchronized ImportResult importPresets(List<Preset> incoming) {
+        List<Preset> presets = getPresets();
+        Set<String> usedIds = new HashSet<>();
+        Set<String> usedNames = new HashSet<>();
+        for (Preset preset : presets) {
+            if (!TextUtils.isEmpty(preset.id)) {
+                usedIds.add(preset.id);
+            }
+            usedNames.add(normalizeName(preset.name));
+        }
+
+        int imported = 0;
+        int renamed = 0;
+        List<String> names = new ArrayList<>();
+        if (incoming != null) {
+            for (Preset source : incoming) {
+                if (source == null) {
+                    continue;
+                }
+                Preset copy = source.copy();
+                if (TextUtils.isEmpty(copy.id) || usedIds.contains(copy.id)) {
+                    copy.id = UUID.randomUUID().toString();
+                }
+                usedIds.add(copy.id);
+
+                String base = copy.name == null ? "" : copy.name.trim();
+                if (TextUtils.isEmpty(base)) {
+                    base = context.getString(R.string.imported_preset_default_name);
+                }
+                String candidate = base;
+                int index = 2;
+                while (usedNames.contains(normalizeName(candidate))) {
+                    candidate = context.getString(
+                            R.string.preset_name_numbered_format,
+                            base,
+                            index
+                    );
+                    index++;
+                }
+                if (!candidate.equals(base)) {
+                    renamed++;
+                }
+                copy.name = candidate;
+                copy.updatedAt = System.currentTimeMillis();
+                usedNames.add(normalizeName(candidate));
+                presets.add(copy);
+                names.add(candidate);
+                imported++;
+            }
+        }
+        if (imported > 0) {
+            writePresets(presets);
+        }
+        return new ImportResult(imported, renamed, names);
+    }
+
+    private static String normalizeName(String name) {
+        return name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
     }
 
     private void writePresets(List<Preset> presets) {
@@ -694,6 +788,108 @@ public final class PresetRepository {
                 .remove(KEY_COVERAGE_SESSION_SUMMARY)
                 .remove(KEY_COVERAGE_LAST_UPDATE)
                 .apply();
+    }
+
+
+    public int getBandCount() {
+        int count = Preset.sanitizeBandCount(preferences.getInt(KEY_BAND_COUNT, Preset.DEFAULT_BAND_COUNT));
+        Preset.setBandCount(count);
+        return count;
+    }
+
+    public void setBandCount(int count) {
+        int safe = Preset.sanitizeBandCount(count);
+        Preset.setBandCount(safe);
+        preferences.edit().putInt(KEY_BAND_COUNT, safe).commit();
+    }
+
+    public org.json.JSONObject exportFullBackupJson() throws org.json.JSONException {
+        org.json.JSONObject root = new org.json.JSONObject();
+        root.put("format", "mega_equalizer_full_backup");
+        root.put("version", 1);
+        root.put("enabled", isEnabled());
+        root.put("themeMode", getThemeMode());
+        root.put("autoUpdate", isAutoUpdateEnabled());
+        root.put("lastUpdateCheck", getLastUpdateCheck());
+        root.put("bandCount", getBandCount());
+        root.put("globalPresetId", getGlobalPresetId());
+
+        org.json.JSONArray presetArray = new org.json.JSONArray();
+        for (Preset p : listPresets()) {
+            presetArray.put(p.toJson());
+        }
+        root.put("presets", presetArray);
+
+        org.json.JSONObject allPrefs = new org.json.JSONObject();
+        for (java.util.Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
+            Object val = entry.getValue();
+            if (val instanceof Boolean || val instanceof Integer || val instanceof Long || val instanceof Float || val instanceof String) {
+                allPrefs.put(entry.getKey(), val);
+            }
+        }
+        root.put("preferences", allPrefs);
+        return root;
+    }
+
+    public void importFullBackupJson(org.json.JSONObject root) throws org.json.JSONException {
+        if (root == null) {
+            throw new org.json.JSONException("Null backup JSON");
+        }
+        int bands = Preset.sanitizeBandCount(root.optInt("bandCount", getBandCount()));
+        setBandCount(bands);
+
+        org.json.JSONObject prefsObj = root.optJSONObject("preferences");
+        if (prefsObj != null) {
+            android.content.SharedPreferences.Editor editor = preferences.edit();
+            java.util.Iterator<String> keys = prefsObj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                Object v = prefsObj.opt(k);
+                if (v instanceof Boolean) {
+                    editor.putBoolean(k, (Boolean) v);
+                } else if (v instanceof Integer) {
+                    editor.putInt(k, (Integer) v);
+                } else if (v instanceof Long) {
+                    editor.putLong(k, (Long) v);
+                } else if (v instanceof Double) {
+                    editor.putFloat(k, ((Double) v).floatValue());
+                } else if (v instanceof Float) {
+                    editor.putFloat(k, (Float) v);
+                } else if (v instanceof String) {
+                    editor.putString(k, (String) v);
+                }
+            }
+            editor.putInt(KEY_BAND_COUNT, bands);
+            editor.commit();
+        }
+
+        org.json.JSONArray presetArray = root.optJSONArray("presets");
+        if (presetArray != null) {
+            java.util.List<Preset> imported = new java.util.ArrayList<>();
+            for (int i = 0; i < presetArray.length(); i++) {
+                org.json.JSONObject pObj = presetArray.optJSONObject(i);
+                if (pObj != null) {
+                    Preset p = Preset.fromJson(pObj);
+                    p.ensureBandCount(bands);
+                    imported.add(p);
+                }
+            }
+            savePresets(imported);
+        }
+
+        if (root.has("enabled")) {
+            setEnabled(root.optBoolean("enabled", false));
+        }
+        if (root.has("themeMode")) {
+            setThemeMode(root.optString("themeMode", THEME_SYSTEM));
+        }
+        if (root.has("autoUpdate")) {
+            setAutoUpdateEnabled(root.optBoolean("autoUpdate", true));
+        }
+        String globalId = root.optString("globalPresetId", null);
+        if (globalId != null && !globalId.trim().isEmpty()) {
+            setGlobalPresetId(globalId);
+        }
     }
 
     public String getThemeMode() {

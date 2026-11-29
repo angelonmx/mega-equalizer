@@ -1,5 +1,8 @@
 package com.angelonmx.megaequalizer;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
@@ -18,6 +21,7 @@ import androidx.annotation.Nullable;
 import com.angelonmx.megaequalizer.audio.AudioRouteManager;
 import com.angelonmx.megaequalizer.data.AudioRoute;
 import com.angelonmx.megaequalizer.data.DeviceCategory;
+import com.angelonmx.megaequalizer.data.PpqFormat;
 import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.service.EqualizerService;
@@ -37,43 +41,63 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Creates and edits a ten-band preset, including its device assignments. */
+/** Creates and edits a twenty-band preset, including its device assignments. */
 public class PresetEditorActivity extends BaseActivity {
 
     public static final String EXTRA_PRESET_ID = "preset_id";
 
     private static final int[] BAND_VISIBLE_LABELS = {
-            R.string.band_short_31,
-            R.string.band_short_62,
-            R.string.band_short_125,
-            R.string.band_short_250,
-            R.string.band_short_500,
+            R.string.band_short_20,
+            R.string.band_short_30,
+            R.string.band_short_45,
+            R.string.band_short_65,
+            R.string.band_short_100,
+            R.string.band_short_150,
+            R.string.band_short_220,
+            R.string.band_short_320,
+            R.string.band_short_470,
+            R.string.band_short_700,
             R.string.band_short_1k,
-            R.string.band_short_2k,
-            R.string.band_short_4k,
-            R.string.band_short_8k,
-            R.string.band_short_16k
+            R.string.band_short_1500,
+            R.string.band_short_2200,
+            R.string.band_short_3200,
+            R.string.band_short_4700,
+            R.string.band_short_6800,
+            R.string.band_short_10k,
+            R.string.band_short_13500,
+            R.string.band_short_17k,
+            R.string.band_short_20k
     };
 
     private static final int[] BAND_ACCESSIBLE_LABELS = {
-            R.string.frequency_31,
-            R.string.frequency_62,
-            R.string.frequency_125,
-            R.string.frequency_250,
-            R.string.frequency_500,
+            R.string.frequency_20,
+            R.string.frequency_30,
+            R.string.frequency_45,
+            R.string.frequency_65,
+            R.string.frequency_100,
+            R.string.frequency_150,
+            R.string.frequency_220,
+            R.string.frequency_320,
+            R.string.frequency_470,
+            R.string.frequency_700,
             R.string.frequency_1k,
-            R.string.frequency_2k,
-            R.string.frequency_4k,
-            R.string.frequency_8k,
-            R.string.frequency_16k
+            R.string.frequency_1500,
+            R.string.frequency_2200,
+            R.string.frequency_3200,
+            R.string.frequency_4700,
+            R.string.frequency_6800,
+            R.string.frequency_10k,
+            R.string.frequency_13500,
+            R.string.frequency_17k,
+            R.string.frequency_20k
     };
 
     private static final float[][] TEMPLATE_GAINS = {
-            {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-            {8, 7, 5, 2, 0, -1, -1, -1, 0, 0},
-            {0, 0, 0, 0, 0, 1, 3, 5, 6, 5},
-            {-4, -3, -1, 2, 4, 4, 3, 1, 0, -2},
-            {-2, -1, 1, 3, 4, 4, 2, 0, -1, -2}
+            {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+            {8, 8, 7, 6.5f, 5.5f, 4.5f, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+            {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5f, 1, 2, 3, 4, 5, 6, 6.5f, 7, 7},
+            {-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 4, 3.5f, 3, 2, 1, 0, -1, -2, -3},
+            {-3, -2.5f, -2, -1.5f, -1, -0.5f, 0, 0.5f, 1, 1.5f, 2.5f, 3, 3.5f, 3, 2, 1, 0.5f, 0, -0.5f, -1}
     };
 
     private PresetRepository repository;
@@ -172,6 +196,7 @@ public class PresetEditorActivity extends BaseActivity {
 
         buttonChooseSpecific.setOnClickListener(view -> chooseSpecificDevices());
         findViewById(R.id.buttonTemplate).setOnClickListener(view -> showTemplates());
+        findViewById(R.id.buttonImportClipboard).setOnClickListener(view -> importFromClipboard());
         findViewById(R.id.buttonSave).setOnClickListener(view -> savePreset());
 
         MaterialButton deleteButton = findViewById(R.id.buttonDelete);
@@ -212,7 +237,6 @@ public class PresetEditorActivity extends BaseActivity {
                     getString(BAND_ACCESSIBLE_LABELS[band]),
                     preset.gains[band]
             );
-            final int index = band;
             control.setOnGainChangedListener((gain, fromUser) -> {
                 if (!loading) {
                     dirty = true;
@@ -297,6 +321,79 @@ public class PresetEditorActivity extends BaseActivity {
             default:
                 return getString(R.string.template_podcast);
         }
+    }
+
+    private void importFromClipboard() {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null || !clipboard.hasPrimaryClip()) {
+            showClipboardError(getString(R.string.clipboard_import_empty));
+            return;
+        }
+        ClipData clip = clipboard.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) {
+            showClipboardError(getString(R.string.clipboard_import_empty));
+            return;
+        }
+        CharSequence text = clip.getItemAt(0).coerceToText(this);
+        if (text == null || TextUtils.isEmpty(text.toString().trim())) {
+            showClipboardError(getString(R.string.clipboard_import_empty));
+            return;
+        }
+        try {
+            List<Preset> presets = PpqFormat.parse(this, text.toString());
+            if (presets.isEmpty()) {
+                showClipboardError(getString(R.string.ppq_error_no_presets));
+            } else if (presets.size() == 1) {
+                applyImportedPreset(presets.get(0));
+            } else {
+                showClipboardPresetPicker(presets);
+            }
+        } catch (PpqFormat.PpqException error) {
+            showClipboardError(error.getMessage());
+        }
+    }
+
+    private void showClipboardPresetPicker(List<Preset> presets) {
+        String[] names = new String[presets.size()];
+        for (int i = 0; i < presets.size(); i++) {
+            names[i] = presets.get(i).name;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.clipboard_import_pick_title)
+                .setItems(names, (dialog, which) -> applyImportedPreset(presets.get(which)))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void applyImportedPreset(Preset imported) {
+        if (imported == null) {
+            return;
+        }
+        boolean previousLoading = loading;
+        loading = true;
+        editName.setText(imported.name);
+        preampControl.setGain(imported.preamp);
+        for (int band = 0; band < bandControls.size() && band < imported.gains.length; band++) {
+            bandControls.get(band).setGain(imported.gains[band]);
+        }
+        loading = previousLoading;
+        nameLayout.setError(null);
+        dirty = true;
+        String message = getString(R.string.clipboard_import_success_format, imported.name);
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        announce(message);
+    }
+
+    private void showClipboardError(String message) {
+        String text = TextUtils.isEmpty(message)
+                ? getString(R.string.clipboard_import_empty)
+                : message;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.clipboard_import_error_title)
+                .setMessage(text)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+        announce(text);
     }
 
     private void chooseSpecificDevices() {

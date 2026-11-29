@@ -369,15 +369,14 @@ public class EqualizerService extends Service {
         AudioRoute primaryRoute = allRoutes.get(0);
         Preset primaryPreset = repository.resolvePreset(primaryRoute, foregroundPackage, perApp);
 
-        boolean multiOutputDifferentPresets = allRoutes.size() > 1;
-        if (multiOutputDifferentPresets) {
+        boolean multiOutputDifferentPresets = false;
+        if (allRoutes.size() > 1) {
             for (int i = 1; i < allRoutes.size(); i++) {
                 Preset other = repository.resolvePreset(allRoutes.get(i), foregroundPackage, perApp);
                 if (!presetsEqual(primaryPreset, other)) {
                     multiOutputDifferentPresets = true;
                     break;
                 }
-                multiOutputDifferentPresets = false;
             }
         }
 

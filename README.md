@@ -7,7 +7,8 @@ Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por a
 ## Características
 
 - **Accesible con TalkBack**: etiquetas claras, descripciones de estado, objetivos táctiles grandes, navegación por encabezados y anuncios hablados al guardar o asignar.
-- **Presets de 10 bandas**: 31 Hz a 16 kHz, ganancia previa (preamp), plantillas rápidas y edición con botones `−` / `+` además de los controles deslizantes.
+- **Presets de 20 bandas**: 20 Hz a 20 kHz, ganancia de −12,0 dB a +12,0 dB en pasos de 0,5 dB, preamp, plantillas rápidas y edición con botones `−` / `+` además de los controles deslizantes.
+- **Importación y exportación `.ppq`**: comparte o guarda presets en un archivo validado, importa archivos `.ppq` o JSON y pega un preset directamente desde el portapapeles. Los presets antiguos de 10 bandas se migran automáticamente.
 - **Asignación por salida de audio concreta**:
   - altavoz del teléfono;
   - auriculares o entrada auxiliar cableados;
@@ -40,9 +41,9 @@ Descarga el APK desde la página de [Releases](https://github.com/angelonmx/mega
 
 | Archivo | Arquitectura | Cuándo usarlo |
 | --- | --- | --- |
-| `mega-equalizer-2.0-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
-| `mega-equalizer-2.0-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
-| `mega-equalizer-2.0-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
+| `mega-equalizer-2.0.1-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
+| `mega-equalizer-2.0.1-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
+| `mega-equalizer-2.0.1-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
 
 Puedes consultar la arquitectura de tu teléfono en **Ajustes → Acerca del teléfono → Información del procesador**, o instalar la versión universal.
 
@@ -73,7 +74,7 @@ Todos los APK publicados se firman con la misma clave. Huella SHA-256 del certif
 También puedes comprobarlo con Android SDK Build Tools:
 
 ```bash
-apksigner verify --print-certs mega-equalizer-2.0-arm64-v8a.apk
+apksigner verify --print-certs mega-equalizer-2.0.1-arm64-v8a.apk
 ```
 
 ## Primeros pasos
@@ -114,7 +115,7 @@ El servicio de accesibilidad solo recibe el nombre del paquete de la ventana act
 
 Mega Equalizer intenta, en este orden:
 
-1. **DynamicsProcessing** global de 10 bandas (Android 9+);
+1. **DynamicsProcessing** global de 20 bandas (Android 9+);
 2. **Equalizer** del sistema Android sobre la mezcla global;
 3. efectos de sesión para reproductores que abren sesiones de efectos de audio compatibles.
 
@@ -232,8 +233,8 @@ app/build/outputs/apk/release/app-universal-release.apk
 3. Crea un tag y súbelo:
 
 ```bash
-git tag v2.0
-git push origin v2.0
+git tag v2.0.1
+git push origin v2.0.1
 ```
 
 El workflow `.github/workflows/release.yml` compila y firma los tres APK, genera `version.json` con sus SHA-256 y publica el release en GitHub. La app consulta:

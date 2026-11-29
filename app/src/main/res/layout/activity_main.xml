@@ -89,6 +89,23 @@
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
                         <TextView
+                            android:id="@+id/textCurrentVersion"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_xs"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        <TextView
+                            android:id="@+id/textActiveOutputs"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_xs"
+                            android:accessibilityLiveRegion="polite"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
                             android:id="@+id/textActiveDevice"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"

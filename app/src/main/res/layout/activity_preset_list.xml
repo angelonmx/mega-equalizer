@@ -62,5 +62,41 @@
                     android:text="@string/create_first_preset" />
             </LinearLayout>
         </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/bottomSelectionBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSurfaceContainerHigh"
+            android:orientation="horizontal"
+            android:padding="@dimen/space_s"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonBottomExport"
+                style="@style/Widget.MegaEqualizer.Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_xs"
+                android:layout_weight="1"
+                android:text="@string/bottom_action_export" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonBottomDelete"
+                style="@style/Widget.MegaEqualizer.Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_xs"
+                android:layout_weight="1"
+                android:text="@string/bottom_action_delete" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonBottomCancel"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/bottom_action_cancel" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

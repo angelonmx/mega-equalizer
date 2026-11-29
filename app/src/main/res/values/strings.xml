@@ -3,8 +3,6 @@
     <string name="app_name">Mega Equalizer</string>
     <string name="app_tagline">Ecualizador del sistema, accesible y sin anuncios</string>
     <string name="version_format">Versión %1$s (%2$d)</string>
-
-    <!-- Common -->
     <string name="back">Volver</string>
     <string name="cancel">Cancelar</string>
     <string name="save">Guardar</string>
@@ -21,13 +19,12 @@
     <string name="not_available">No disponible</string>
     <string name="error">Error</string>
     <string name="more_options">Más opciones para %1$s</string>
+    <string name="more_options_short">Más opciones</string>
     <string name="settings">Ajustes</string>
     <string name="edit_preset_description_format">Editar el preset %1$s</string>
     <string name="duplicate_preset_description_format">Duplicar el preset %1$s</string>
     <string name="delete_preset_description_format">Eliminar el preset %1$s</string>
     <string name="notifications_denied_service">La ecualización está activa, pero las notificaciones están bloqueadas. Puedes permitirlas más tarde desde Ajustes.</string>
-
-    <!-- Main screen -->
     <string name="main_title">Mega Equalizer</string>
     <string name="status_heading">Estado</string>
     <string name="status_multi_output_format">%1$d salidas ecualizadas</string>
@@ -64,8 +61,6 @@
     <string name="accessibility_setup_text">Activa el servicio de accesibilidad para que Mega Equalizer mantenga activo el motor global y detecte la aplicación en primer plano. La ecualización global cubre todos los canales de la mezcla, incluido el audio de accesibilidad, cuando el dispositivo lo permite. Solo observa el nombre del paquete: no lee la pantalla ni el texto.</string>
     <string name="open_accessibility_settings">Abrir ajustes de accesibilidad</string>
     <string name="accessibility_optional_note">La ecualización global funciona sin este permiso, pero el servicio ayuda a mantenerla activa y a aplicar perfiles por aplicación.</string>
-
-    <!-- Presets -->
     <string name="presets_title">Presets</string>
     <string name="new_preset">Nuevo preset</string>
     <string name="create_preset">Crear preset</string>
@@ -82,6 +77,49 @@
     <string name="preset_duplicated_format">Copia de %1$s</string>
     <string name="preset_name_numbered_format">%1$s (%2$d)</string>
     <string name="no_presets_available">Todavía no hay presets. Crea uno antes de asignarlo a un dispositivo.</string>
+    <string name="select_presets">Seleccionar presets</string>
+    <string name="select_all_presets">Seleccionar todos</string>
+    <string name="deselect_all_presets">Deseleccionar todos</string>
+    <string name="cancel_selection">Cancelar selección</string>
+    <string name="selection_none">Ningún preset seleccionado</string>
+    <string name="selection_count_format">%1$d seleccionados</string>
+    <string name="select_preset_description_format">Seleccionar el preset %1$s</string>
+    <string name="preset_selected_state">Seleccionado</string>
+    <string name="preset_not_selected_state">No seleccionado</string>
+    <string name="import_presets_file">Importar archivo de preset</string>
+    <string name="export_selected_presets">Exportar seleccionados (.ppq)</string>
+    <string name="share_selected_presets">Compartir seleccionados (.ppq)</string>
+    <string name="delete_selected_presets">Eliminar seleccionados</string>
+    <string name="delete_selected_title">Eliminar presets</string>
+    <string name="delete_selected_message">¿Quieres eliminar los presets seleccionados (%1$d)? También se quitarán sus asignaciones y ajustes por aplicación.</string>
+    <string name="presets_deleted_format">Se eliminaron %1$d presets.</string>
+    <string name="no_presets_selected">No hay presets seleccionados.</string>
+    <string name="export_presets_title">Exportar presets</string>
+    <string name="share_presets_title">Compartir presets</string>
+    <string name="share_presets_subject_format">Presets de Mega Equalizer (%1$d)</string>
+    <string name="share_presets_started_format">Compartiendo %1$d presets.</string>
+    <string name="export_success_format">Se exportaron %1$d presets a %2$s.</string>
+    <string name="export_error_title">No se pudo exportar</string>
+    <string name="export_error_message">No se pudo escribir el archivo .ppq. Inténtalo de nuevo.</string>
+    <string name="share_error_message">No se encontró una aplicación para compartir el archivo.</string>
+    <string name="import_success_title">Presets importados</string>
+    <string name="import_success_format">Se importaron %1$d presets.</string>
+    <string name="import_success_one_format">Se importó el preset «%1$s».</string>
+    <string name="import_success_renamed_format">Se importaron %1$d presets. %2$d se renombraron para evitar nombres duplicados.</string>
+    <string name="import_error_title">No se pudo importar</string>
+    <string name="import_error_read">No se pudo leer el archivo seleccionado.</string>
+    <string name="import_error_too_large">El archivo es demasiado grande para importarlo.</string>
+    <string name="imported_preset_default_name">Preset importado</string>
+    <string name="ppq_error_empty">El contenido está vacío.</string>
+    <string name="ppq_error_invalid_json">El contenido no es un JSON válido.</string>
+    <string name="ppq_error_format">El archivo no tiene el formato .ppq esperado.</string>
+    <string name="ppq_error_version">La versión del archivo .ppq no es compatible.</string>
+    <string name="ppq_error_no_presets">El archivo no contiene presets.</string>
+    <string name="ppq_error_too_many">El archivo contiene demasiados presets (máximo %1$d).</string>
+    <string name="ppq_error_preset_name">Todos los presets deben tener un nombre.</string>
+    <string name="ppq_error_preset_bands">El preset «%1$s» no tiene bandas válidas.</string>
+    <string name="ppq_error_band">El preset «%1$s» tiene una banda no válida.</string>
+    <string name="ppq_error_preamp">El preset «%1$s» tiene un preamp no válido.</string>
 
     <!-- Preset editor -->
     <string name="new_preset_title">Nuevo preset</string>
@@ -90,7 +128,12 @@
     <string name="preset_name_hint">Por ejemplo, Auriculares del trabajo</string>
     <string name="preset_name_required">Escribe un nombre para el preset</string>
     <string name="preset_name_duplicate">Ya existe un preset con ese nombre</string>
-    <string name="template_button">Cargar una plantilla</string>
+    <string name="template_button">Cargar plantillas</string>
+    <string name="import_from_clipboard">Importar desde el portapapeles</string>
+    <string name="clipboard_import_error_title">No se pudo importar del portapapeles</string>
+    <string name="clipboard_import_empty">El portapapeles está vacío o no contiene texto.</string>
+    <string name="clipboard_import_success_format">Preset importado del portapapeles: %1$s</string>
+    <string name="clipboard_import_pick_title">Elegir preset del portapapeles</string>
     <string name="template_title">Elegir plantilla</string>
     <string name="template_flat">Plano</string>
     <string name="template_bass">Más graves</string>
@@ -101,41 +144,61 @@
     <string name="preamp_heading">Ganancia previa (preamp)</string>
     <string name="preamp_short">Preamp</string>
     <string name="preamp_control_description">ganancia previa</string>
-    <string name="preamp_description">Ajusta el volumen antes del ecualizador. Un valor positivo puede causar distorsión.</string>
+    <string name="preamp_description">Ajusta el volumen antes del ecualizador en pasos de 0,5 dB. Un valor positivo puede causar distorsión; el limitador del motor reduce los picos.</string>
     <string name="bands_heading">Bandas de frecuencia</string>
-    <string name="bands_description">Ajusta cada banda con los botones menos y más, o con el control deslizante.</string>
-    <string name="frequency_31">31 hercios</string>
-    <string name="frequency_62">62 hercios</string>
-    <string name="frequency_125">125 hercios</string>
-    <string name="frequency_250">250 hercios</string>
-    <string name="frequency_500">500 hercios</string>
+    <string name="bands_description">Ajusta cada banda en pasos de 0,5 dB con los botones menos y más, o con el control deslizante. El rango va de −12 dB a +12 dB.</string>
+    <string name="frequency_20">20 hercios</string>
+    <string name="frequency_30">30 hercios</string>
+    <string name="frequency_45">45 hercios</string>
+    <string name="frequency_65">65 hercios</string>
+    <string name="frequency_100">100 hercios</string>
+    <string name="frequency_150">150 hercios</string>
+    <string name="frequency_220">220 hercios</string>
+    <string name="frequency_320">320 hercios</string>
+    <string name="frequency_470">470 hercios</string>
+    <string name="frequency_700">700 hercios</string>
     <string name="frequency_1k">1 kilohercio</string>
-    <string name="frequency_2k">2 kilohercios</string>
-    <string name="frequency_4k">4 kilohercios</string>
-    <string name="frequency_8k">8 kilohercios</string>
-    <string name="frequency_16k">16 kilohercios</string>
-    <string name="band_short_31">31 Hz</string>
-    <string name="band_short_62">62 Hz</string>
-    <string name="band_short_125">125 Hz</string>
-    <string name="band_short_250">250 Hz</string>
-    <string name="band_short_500">500 Hz</string>
+    <string name="frequency_1500">1,5 kilohercios</string>
+    <string name="frequency_2200">2,2 kilohercios</string>
+    <string name="frequency_3200">3,2 kilohercios</string>
+    <string name="frequency_4700">4,7 kilohercios</string>
+    <string name="frequency_6800">6,8 kilohercios</string>
+    <string name="frequency_10k">10 kilohercios</string>
+    <string name="frequency_13500">13,5 kilohercios</string>
+    <string name="frequency_17k">17 kilohercios</string>
+    <string name="frequency_20k">20 kilohercios</string>
+    <string name="band_short_20">20 Hz</string>
+    <string name="band_short_30">30 Hz</string>
+    <string name="band_short_45">45 Hz</string>
+    <string name="band_short_65">65 Hz</string>
+    <string name="band_short_100">100 Hz</string>
+    <string name="band_short_150">150 Hz</string>
+    <string name="band_short_220">220 Hz</string>
+    <string name="band_short_320">320 Hz</string>
+    <string name="band_short_470">470 Hz</string>
+    <string name="band_short_700">700 Hz</string>
     <string name="band_short_1k">1 kHz</string>
-    <string name="band_short_2k">2 kHz</string>
-    <string name="band_short_4k">4 kHz</string>
-    <string name="band_short_8k">8 kHz</string>
-    <string name="band_short_16k">16 kHz</string>
+    <string name="band_short_1500">1,5 kHz</string>
+    <string name="band_short_2200">2,2 kHz</string>
+    <string name="band_short_3200">3,2 kHz</string>
+    <string name="band_short_4700">4,7 kHz</string>
+    <string name="band_short_6800">6,8 kHz</string>
+    <string name="band_short_10k">10 kHz</string>
+    <string name="band_short_13500">13,5 kHz</string>
+    <string name="band_short_17k">17 kHz</string>
+    <string name="band_short_20k">20 kHz</string>
     <string name="gain_value_zero">0 dB</string>
-    <string name="gain_value_positive">+%1$d dB</string>
-    <string name="gain_value_negative">−%1$d dB</string>
+    <string name="gain_value_positive">+%1$s dB</string>
+    <string name="gain_value_negative">−%1$s dB</string>
     <string name="decrease_gain_format">Bajar ganancia de %1$s</string>
     <string name="increase_gain_format">Subir ganancia de %1$s</string>
     <string name="gain_slider_description_format">Ganancia de %1$s</string>
     <string name="gain_accessible_zero">0 decibelios</string>
-    <string name="gain_accessible_positive">más %1$d decibelios</string>
-    <string name="gain_accessible_negative">menos %1$d decibelios</string>
+    <string name="gain_accessible_positive">más %1$s decibelios</string>
+    <string name="gain_accessible_negative">menos %1$s decibelios</string>
     <string name="gain_slider_full_description">%1$s: %2$s</string>
-    <string name="gain_action_up">Subir 1 decibelio</string>
-    <string name="gain_action_down">Bajar 1 decibelio</string>
+    <string name="gain_action_up">Subir medio decibelio</string>
+    <string name="gain_action_down">Bajar medio decibelio</string>
     <string name="assignments_heading">Dispositivos donde se aplica</string>
     <string name="assignments_description">Sin asignaciones, este preset no se aplicará a ningún dispositivo. Si eliges un dispositivo Bluetooth concreto, tiene prioridad sobre la categoría Bluetooth.</string>
     <string name="device_all">Cualquier dispositivo</string>
@@ -166,8 +229,6 @@
     <string name="preset_discard_message">Tienes cambios sin guardar. ¿Quieres descartarlos?</string>
     <string name="discard">Descartar</string>
     <string name="keep_editing">Seguir editando</string>
-
-    <!-- Devices -->
     <string name="devices_title">Dispositivos</string>
     <string name="devices_intro">Asigna un preset a cada salida de audio. Si una salida no tiene preset, Mega Equalizer no aplica ningún efecto. Una salida concreta tiene prioridad sobre su categoría, y esta sobre «Cualquier dispositivo».</string>
     <string name="current_output_heading">Salida actual</string>
@@ -233,8 +294,6 @@
     <string name="specific_devices_summary">Dispositivos concretos: %1$d</string>
     <string name="specific_devices_none_summary">Dispositivos concretos: ninguno</string>
     <string name="no_specific_devices">No se encontraron salidas de audio concretas.</string>
-
-    <!-- Apps -->
     <string name="apps_title">Aplicaciones</string>
     <string name="apps_intro">Los perfiles por aplicación son experimentales. Se aplican mientras esa aplicación está en primer plano y requieren el servicio de accesibilidad. Si no hay un perfil para la app, se usan los presets de dispositivos.</string>
     <string name="per_app_switch">Activar perfiles por aplicación</string>
@@ -257,8 +316,6 @@
     <string name="app_behavior_description">Cambiar el comportamiento de audio para %1$s. Actualmente: %2$s</string>
     <string name="apps_requires_accessibility">Los perfiles por aplicación están desactivados hasta que actives el servicio de accesibilidad.</string>
     <string name="apps_experimental_note">Consejo: si la app reproduce audio en segundo plano y cambias a otra aplicación, el perfil puede dejar de aplicarse. Los presets de dispositivos siguen funcionando.</string>
-
-    <!-- Settings -->
     <string name="settings_title">Ajustes</string>
     <string name="settings_accessibility_heading">Accesibilidad</string>
     <string name="settings_accessibility_explanation">El servicio de accesibilidad es opcional. Mantiene activo el motor global, que procesa la mezcla completa (incluido el canal de accesibilidad de TalkBack) cuando el dispositivo lo permite, y detecta la aplicación en primer plano para aplicar sus perfiles. No lee el texto ni el contenido de la pantalla, no usa captura de pantalla y no envía información a Internet.</string>
@@ -316,8 +373,6 @@
     <string name="about_privacy_text">Mega Equalizer no recopila datos personales. La conexión a Internet se usa únicamente para consultar y descargar actualizaciones desde GitHub. Los presets, las asignaciones y los nombres de las aplicaciones se guardan solo en tu dispositivo. El servicio de accesibilidad solo recibe el nombre del paquete de la ventana activa y mantiene activo el motor global; no lee el contenido de la pantalla.</string>
     <string name="about_audio_note">Mega Equalizer usa los efectos de audio del sistema Android. El motor global procesa la mezcla completa, incluidos los canales de accesibilidad y TalkBack, cuando el fabricante permite efectos globales. Si el dispositivo los bloquea, la app puede aplicar el ecualizador solo a reproductores que permiten sesiones de efectos de audio.</string>
     <string name="license_text">Mega Equalizer se distribuye bajo la GNU General Public License, versión 3 o posterior.\n\nEste programa es software libre: puedes redistribuirlo y/o modificarlo bajo los términos de la GPL. Se distribuye sin garantía. El texto completo de la licencia se incluye en la aplicación y en el archivo LICENSE del repositorio.</string>
-
-    <!-- Service notification -->
     <string name="notification_channel_service">Estado de la ecualización</string>
     <string name="notification_channel_service_description">Muestra el preset activo y permite detener el servicio.</string>
     <string name="notification_title">Mega Equalizer activo</string>
@@ -326,8 +381,6 @@
     <string name="notification_text_initializing">Iniciando el ecualizador…</string>
     <string name="notification_action_disable">Desactivar</string>
     <string name="notification_action_open">Abrir</string>
-
-    <!-- Updates -->
     <string name="update_channel_name">Descargas de actualizaciones</string>
     <string name="update_channel_description">Notificaciones de actualizaciones descargadas de Mega Equalizer.</string>
     <string name="update_available_title">Actualización disponible</string>
@@ -368,8 +421,6 @@
     <string name="update_install_open_failed">No se encontró el instalador de Android en este dispositivo.</string>
     <string name="update_install_permission_still_missing">Todavía no se permite instalar aplicaciones desde Mega Equalizer.</string>
     <string name="update_install_notification_action">Instalar</string>
-
-    <!-- Accessible download progress -->
     <string name="update_download_progress_channel_name">Progreso de descargas</string>
     <string name="update_download_progress_channel_description">Muestra y anuncia el progreso de la descarga de actualizaciones de Mega Equalizer.</string>
     <string name="update_download_progress_title">Descargando Mega Equalizer %1$s</string>
@@ -382,12 +433,8 @@
     <string name="update_download_complete_announcement">Descarga de Mega Equalizer %1$s completada. Abriendo el diálogo de instalación.</string>
     <string name="update_download_cancelled">Descarga de la actualización cancelada.</string>
     <string name="update_download_cancel_action">Cancelar descarga</string>
-
-    <!-- What's new -->
     <string name="whats_new_title">Novedades de Mega Equalizer %1$s</string>
     <string name="whats_new_close">Entendido</string>
-
-    <!-- Total coverage -->
     <string name="coverage_title">Cobertura total</string>
     <string name="coverage_intro_heading">Ecualización para todos los canales</string>
     <string name="coverage_intro_text">El efecto global de Android suele cubrir multimedia, notificaciones y accesibilidad. Algunos equipos lo omiten en llamadas, alarmas o canales del fabricante. La cobertura total descubre las sesiones de audio activas y les añade un ecualizador propio, sin grabar el audio ni enviar datos a Internet.</string>
@@ -464,14 +511,12 @@
     <string name="settings_coverage_summary_on">Activa: se añaden efectos por sesión para llamadas y canales omitidos.</string>
     <string name="settings_coverage_explanation">Amplía la ecualización a llamadas, notificaciones, alarmas y accesibilidad en equipos donde el efecto global no llega a todos los canales.</string>
     <string name="settings_coverage_button">Configurar cobertura total</string>
-
-    <!-- Accessibility service -->
     <string name="accessibility_service_label">Mega Equalizer: audio y perfiles</string>
     <string name="accessibility_service_summary">Mantiene activo el motor global y detecta la app en primer plano para aplicar su preset.</string>
     <string name="accessibility_service_description">Mega Equalizer usa este servicio para mantener activo el motor de ecualización global, que procesa la mezcla completa (incluido el canal de accesibilidad de TalkBack) cuando el dispositivo lo permite, y para saber qué aplicación está en primer plano y aplicar su preset. No puede leer el contenido de la pantalla, el texto, las contraseñas ni los mensajes. No toma capturas y no envía información a Internet. Puedes desactivarlo cuando quieras; los presets por dispositivo seguirán funcionando.</string>
 
     <!-- Errors and effects -->
-    <string name="engine_dynamics">DynamicsProcessing, 10 bandas</string>
+    <string name="engine_dynamics">DynamicsProcessing, 20 bandas</string>
     <string name="engine_equalizer_format">Ecualizador del sistema, %1$d bandas</string>
     <string name="engine_session_only">Sesiones de audio compatibles</string>
     <string name="engine_unavailable">Efectos globales no disponibles</string>
@@ -481,4 +526,66 @@
     <string name="bluetooth_permission_denied">Sin el permiso de Bluetooth no se pueden mostrar los nombres de los dispositivos. Puedes asignar el preset a todos los dispositivos Bluetooth.</string>
     <string name="storage_error">No se pudieron guardar los datos. Inténtalo de nuevo.</string>
     <string name="network_error">No se pudo conectar. Revisa tu conexión a Internet.</string>
+    <string name="nav_drawer_open">Abrir menú de navegación</string>
+    <string name="nav_drawer_close">Cerrar menú de navegación</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_updates">Actualizaciones</string>
+    <string name="nav_about">Acerca de</string>
+    <string name="nav_header_subtitle">Ecualización de audio y perfiles</string>
+    <string name="version_current_format">Versión actual: %1$s (%2$d)</string>
+    <string name="active_outputs_heading">Salidas de audio y presets asignados</string>
+    <string name="output_preset_line_format">%1$s: %2$s</string>
+    <string name="output_no_preset_assigned">Sin preset asignado</string>
+    <string name="notification_service_active_prefix">Servicio activo</string>
+    <string name="notification_output_preset_item">%1$s → %2$s</string>
+    <string name="notification_action_open_app">Abrir aplicación</string>
+    <string name="create_preset_dialog_title">Nombre del nuevo preset</string>
+    <string name="create_preset_name_prompt">Asigna un nombre al nuevo preset antes de abrir el editor.</string>
+    <string name="create_preset_continue">Continuar</string>
+    <string name="editor_section_effects">Efectos</string>
+    <string name="editor_effects_enabled_switch">Activar efectos del preset</string>
+    <string name="editor_effects_enabled_announcement">Efectos %1$s</string>
+    <string name="editor_section_devices">Asignar dispositivos</string>
+    <string name="editor_preview_active_note">Vista previa en tiempo real activa mientras editas; los cambios solo se guardan al pulsar Guardar.</string>
+    <string name="editor_preview_reverted">Se descartaron los cambios de vista previa</string>
+    <string name="export_all_presets">Exportar todos los presets</string>
+    <string name="export_all_filename_title">Nombre del archivo de exportación</string>
+    <string name="export_all_filename_hint">Nombre del archivo (.bpbmeq)</string>
+    <string name="export_all_filename_empty">Escribe un nombre de archivo válido</string>
+    <string name="share_preset">Compartir</string>
+    <string name="copy_to_clipboard">Copiar al portapapeles</string>
+    <string name="preset_copied_clipboard">Preset «%1$s» copiado al portapapeles</string>
+    <string name="bottom_action_export">Exportar</string>
+    <string name="bottom_action_delete">Eliminar</string>
+    <string name="bottom_action_cancel">Cancelar</string>
+    <string name="settings_subsection_general">General</string>
+    <string name="settings_subsection_appearance">Apariencia</string>
+    <string name="settings_subsection_equalizer">Ajustes de ecualización</string>
+    <string name="export_full_backup">Exportar todo (.stnmeq)</string>
+    <string name="import_full_backup">Importar respaldo (.stnmeq)</string>
+    <string name="backup_export_success">Respaldo completo exportado en %1$s</string>
+    <string name="backup_import_success">Respaldo completo (.stnmeq) restaurado correctamente</string>
+    <string name="backup_import_error">No se pudo importar el respaldo .stnmeq</string>
+    <string name="band_count_label">Número de bandas del ecualizador (3 a 32)</string>
+    <string name="band_count_value_format">%1$d bandas activas</string>
+    <string name="band_count_dialog_title">Seleccionar número de bandas (3–32)</string>
+    <string name="band_count_changed_format">Ecualizador configurado a %1$d bandas</string>
+    <string name="updates_title">Actualizaciones</string>
+    <string name="updates_status_searching">Buscando actualización...</string>
+    <string name="updates_status_available_format">Actualización disponible: %1$s</string>
+    <string name="updates_status_downloading_format">Descargando actualización: %1$d%%</string>
+    <string name="updates_status_completed_format">Descarga completada para la versión %1$s</string>
+    <string name="updates_status_up_to_date">La aplicación ya está actualizada</string>
+    <string name="updates_status_error">No se pudo completar la operación de actualización</string>
+    <string name="update_target_version_label">Versión a la que se actualizará</string>
+    <string name="update_target_version_format">Versión destino: %1$s (código %2$d)</string>
+    <string name="update_download_arch_label">Arquitectura que se descargará</string>
+    <string name="update_download_arch_format">Arquitectura de descarga: %1$s</string>
+    <string name="update_device_arch_label">Arquitectura del dispositivo</string>
+    <string name="update_device_arch_format">Arquitectura del dispositivo: %1$s</string>
+    <string name="update_changelog_label">Registro de cambios</string>
+    <string name="update_action_update">Actualizar</string>
+    <string name="update_action_install">Instalar</string>
+    <string name="update_progress_label_format">Descargando: %1$d%% (%2$s / %3$s)</string>
+    <string name="about_title">Acerca de</string>
 </resources>

@@ -1,0 +1,246 @@
+package com.angelonmx.megaequalizer.data;
+
+import android.content.Context;
+import android.text.TextUtils;
+
+import com.angelonmx.megaequalizer.R;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+
+/**
+ * Reads and writes the {@code .ppq} preset exchange format.
+ *
+ * <p>The exported container has this shape:</p>
+ * <pre>
+ * {
+ *   "format": "ppq",
+ *   "version": 1,
+ *   "exported_at": "2026-11-29T12:00:00Z",
+ *   "presets": [
+ *     {
+ *       "id": "…",
+ *       "name": "…",
+ *       "preamp_db": 0.0,
+ *       "bands": [
+ *         { "freq_hz": 20, "gain_db": 0.0 }
+ *       ]
+ *     }
+ *   ]
+ * }
+ * </pre>
+ *
+ * <p>Import also accepts a single preset object and a JSON array of preset
+ * objects, which makes it possible to paste one preset from the clipboard.</p>
+ */
+public final class PpqFormat {
+
+    public static final String FORMAT = "ppq";
+    public static final int VERSION = 1;
+    public static final String MIME_TYPE = "application/json";
+    public static final String EXTENSION = ".ppq";
+
+    private static final int MAX_PRESETS = 1000;
+
+    private PpqFormat() {
+    }
+
+    public static final class PpqException extends Exception {
+        public PpqException(String message) {
+            super(message);
+        }
+
+        public PpqException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    /** Serializes the given presets as a complete {@code .ppq} document. */
+    public static String export(List<Preset> presets) throws JSONException {
+        JSONObject root = new JSONObject();
+        root.put("format", FORMAT);
+        root.put("version", VERSION);
+        root.put("exported_at", utcNow());
+        JSONArray array = new JSONArray();
+        if (presets != null) {
+            for (Preset preset : presets) {
+                if (preset != null) {
+                    array.put(toJson(preset));
+                }
+            }
+        }
+        root.put("presets", array);
+        return root.toString(2);
+    }
+
+    /** Serializes one preset using the {@code .ppq} preset schema. */
+    public static JSONObject toJson(Preset preset) throws JSONException {
+        JSONObject object = new JSONObject();
+        object.put("id", preset.id == null ? "" : preset.id);
+        object.put("name", preset.name == null ? "" : preset.name);
+        object.put("preamp_db", roundOneDecimal(preset.preamp));
+        JSONArray bands = new JSONArray();
+        for (int i = 0; i < Preset.BAND_COUNT; i++) {
+            JSONObject band = new JSONObject();
+            band.put("freq_hz", Math.round(Preset.FREQUENCIES[i]));
+            band.put("gain_db", roundOneDecimal(preset.gains[i]));
+            bands.put(band);
+        }
+        object.put("bands", bands);
+        return object;
+    }
+
+    /**
+     * Parses a container, an individual preset object or an array of preset
+     * objects. All presets are validated and converted to the current
+     * twenty-band model.
+     */
+    public static List<Preset> parse(Context context, String raw) throws PpqException {
+        if (TextUtils.isEmpty(raw) || raw.trim().isEmpty()) {
+            throw new PpqException(context.getString(R.string.ppq_error_empty));
+        }
+        String trimmed = raw.trim();
+        if (trimmed.startsWith("[")) {
+            try {
+                return parseArray(context, new JSONArray(trimmed));
+            } catch (JSONException error) {
+                throw new PpqException(
+                        context.getString(R.string.ppq_error_invalid_json),
+                        error
+                );
+            }
+        }
+
+        JSONObject root;
+        try {
+            root = new JSONObject(trimmed);
+        } catch (JSONException error) {
+            throw new PpqException(
+                    context.getString(R.string.ppq_error_invalid_json),
+                    error
+            );
+        }
+
+        if (!root.has("format") && !root.has("presets")) {
+            return Collections.singletonList(parsePreset(context, root));
+        }
+
+        String format = root.isNull("format") ? "" : root.optString("format", "");
+        if (!FORMAT.equalsIgnoreCase(format.trim())) {
+            throw new PpqException(context.getString(R.string.ppq_error_format));
+        }
+        int version = root.optInt("version", -1);
+        if (version != VERSION) {
+            throw new PpqException(context.getString(R.string.ppq_error_version));
+        }
+        JSONArray array = root.optJSONArray("presets");
+        if (array == null) {
+            throw new PpqException(context.getString(R.string.ppq_error_no_presets));
+        }
+        return parseArray(context, array);
+    }
+
+    private static List<Preset> parseArray(Context context, JSONArray array) throws PpqException {
+        if (array == null || array.length() == 0) {
+            throw new PpqException(context.getString(R.string.ppq_error_no_presets));
+        }
+        if (array.length() > MAX_PRESETS) {
+            throw new PpqException(
+                    context.getString(R.string.ppq_error_too_many, MAX_PRESETS)
+            );
+        }
+        List<Preset> presets = new ArrayList<>();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject object = array.optJSONObject(i);
+            if (object == null) {
+                throw new PpqException(context.getString(R.string.ppq_error_invalid_json));
+            }
+            presets.add(parsePreset(context, object));
+        }
+        return presets;
+    }
+
+    private static Preset parsePreset(Context context, JSONObject object) throws PpqException {
+        String name = object.isNull("name") ? "" : object.optString("name", "");
+        name = name.trim();
+        if (TextUtils.isEmpty(name)) {
+            throw new PpqException(context.getString(R.string.ppq_error_preset_name));
+        }
+
+        String id = object.isNull("id") ? null : object.optString("id", null);
+        if (id != null && id.trim().isEmpty()) {
+            id = null;
+        }
+
+        double preamp = object.optDouble("preamp_db", object.optDouble("preamp", 0d));
+        if (!Double.isFinite(preamp)) {
+            throw new PpqException(context.getString(R.string.ppq_error_preamp, name));
+        }
+
+        JSONArray bands = object.optJSONArray("bands");
+        if (bands == null || bands.length() == 0) {
+            // Also accept the internal 1.x/2.0 object with a "gains" array.
+            JSONArray gains = object.optJSONArray("gains");
+            if (gains != null && gains.length() > 0) {
+                try {
+                    return Preset.fromJson(object);
+                } catch (JSONException error) {
+                    throw new PpqException(
+                            context.getString(R.string.ppq_error_preset_bands, name),
+                            error
+                    );
+                }
+            }
+            throw new PpqException(context.getString(R.string.ppq_error_preset_bands, name));
+        }
+
+        int count = bands.length();
+        float[] frequencies = new float[count];
+        float[] values = new float[count];
+        int valid = 0;
+        for (int i = 0; i < count; i++) {
+            JSONObject band = bands.optJSONObject(i);
+            if (band == null) {
+                throw new PpqException(context.getString(R.string.ppq_error_band, name));
+            }
+            double frequency = band.optDouble("freq_hz", Double.NaN);
+            double gain = band.optDouble("gain_db", Double.NaN);
+            if (!Double.isFinite(frequency) || frequency <= 0 || !Double.isFinite(gain)) {
+                throw new PpqException(context.getString(R.string.ppq_error_band, name));
+            }
+            frequencies[valid] = (float) frequency;
+            values[valid] = (float) gain;
+            valid++;
+        }
+        if (valid == 0) {
+            throw new PpqException(context.getString(R.string.ppq_error_preset_bands, name));
+        }
+        return Preset.fromBands(id, name, frequencies, values, (float) preamp);
+    }
+
+    private static String utcNow() {
+        SimpleDateFormat format = new SimpleDateFormat(
+                "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                Locale.US
+        );
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return format.format(new Date());
+    }
+
+    private static double roundOneDecimal(float value) {
+        if (!Float.isFinite(value)) {
+            return 0d;
+        }
+        double rounded = Math.round(value * 10d) / 10d;
+        return rounded == 0d ? 0d : rounded;
+    }
+}
