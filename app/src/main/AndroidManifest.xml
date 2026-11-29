@@ -98,6 +98,11 @@
             android:label="@string/about_title" />
 
         <activity
+            android:name=".PrivacyPolicyActivity"
+            android:exported="false"
+            android:label="@string/about_privacy" />
+
+        <activity
             android:name=".LicenseActivity"
             android:exported="false"
             android:label="@string/about_license" />

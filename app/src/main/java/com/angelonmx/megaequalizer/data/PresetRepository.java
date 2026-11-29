@@ -812,10 +812,9 @@ public final class PresetRepository {
         root.put("autoUpdate", isAutoUpdateEnabled());
         root.put("lastUpdateCheck", getLastUpdateCheck());
         root.put("bandCount", getBandCount());
-        root.put("globalPresetId", getGlobalPresetId());
 
         org.json.JSONArray presetArray = new org.json.JSONArray();
-        for (Preset p : listPresets()) {
+        for (Preset p : getPresets()) {
             presetArray.put(p.toJson());
         }
         root.put("presets", presetArray);
@@ -874,7 +873,7 @@ public final class PresetRepository {
                     imported.add(p);
                 }
             }
-            savePresets(imported);
+            writePresets(imported);
         }
 
         if (root.has("enabled")) {
@@ -885,10 +884,6 @@ public final class PresetRepository {
         }
         if (root.has("autoUpdate")) {
             setAutoUpdateEnabled(root.optBoolean("autoUpdate", true));
-        }
-        String globalId = root.optString("globalPresetId", null);
-        if (globalId != null && !globalId.trim().isEmpty()) {
-            setGlobalPresetId(globalId);
         }
     }
 
