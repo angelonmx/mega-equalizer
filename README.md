@@ -18,6 +18,7 @@ Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por a
   - comodín «Cualquier dispositivo».
 - **Persistencia por dispositivo**: cada asignación guarda el nombre, el tipo, la dirección y los detalles de la salida. El preset se vuelve a aplicar cuando ese dispositivo regresa, aunque esté desconectado durante un tiempo. La pantalla **Dispositivos recordados** permite revisarlos y reasignarlos.
 - **Prioridad clara**: salida concreta → categoría → «Cualquier dispositivo» → sin efecto.
+- **Varias salidas a la vez**: detecta todas las salidas conectadas y aplica a cada una su preset, incluso cuando el equipo reproduce sonido independiente en dos salidas (por ejemplo, altavoz del teléfono y altavoz Bluetooth).
 - **Cobertura global**: el motor principal procesa la mezcla completa de audio, incluidos los canales de accesibilidad y la voz de TalkBack, cuando el fabricante permite efectos globales.
 - **Cobertura total (opcional)**: descubre las sesiones de audio activas mediante ADB inalámbrico local o root y añade un ecualizador propio a llamadas, alarmas, notificaciones y canales que el efecto global deja fuera. Dos modos: **Automático** (global + sesiones de llamada y voz) y **Solo por sesión** (avanzado).
 - **Perfiles por aplicación (opcionales y experimentales)**: usan el servicio de accesibilidad para detectar el paquete en primer plano y mantener activo el motor global.
@@ -29,8 +30,8 @@ Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por a
 
 ## Requisitos
 
-- Android 8.0 (API 26) o superior.
-- La **Cobertura total** por ADB necesita Android 11 o superior para el emparejamiento inalámbrico. En Android 8–10 se puede usar root o un puerto 5555 ya autorizado.
+- Android 8.1 (API 27) o superior.
+- La **Cobertura total** por ADB necesita Android 11 o superior para el emparejamiento inalámbrico. En Android 8.1–10 se puede usar root o un puerto 5555 ya autorizado.
 - Para instalar actualizaciones descargadas por la app, Android pedirá permitir la instalación de apps desconocidas para Mega Equalizer. La instalación siempre la confirma el usuario; no se puede instalar en silencio sin ser propietario del dispositivo.
 
 ## Instalación
@@ -39,9 +40,9 @@ Descarga el APK desde la página de [Releases](https://github.com/angelonmx/mega
 
 | Archivo | Arquitectura | Cuándo usarlo |
 | --- | --- | --- |
-| `mega-equalizer-1.3-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
-| `mega-equalizer-1.3-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
-| `mega-equalizer-1.3-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
+| `mega-equalizer-2.0-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
+| `mega-equalizer-2.0-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
+| `mega-equalizer-2.0-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
 
 Puedes consultar la arquitectura de tu teléfono en **Ajustes → Acerca del teléfono → Información del procesador**, o instalar la versión universal.
 
@@ -72,7 +73,7 @@ Todos los APK publicados se firman con la misma clave. Huella SHA-256 del certif
 También puedes comprobarlo con Android SDK Build Tools:
 
 ```bash
-apksigner verify --print-certs mega-equalizer-1.3-arm64-v8a.apk
+apksigner verify --print-certs mega-equalizer-2.0-arm64-v8a.apk
 ```
 
 ## Primeros pasos
@@ -231,8 +232,8 @@ app/build/outputs/apk/release/app-universal-release.apk
 3. Crea un tag y súbelo:
 
 ```bash
-git tag v1.3
-git push origin v1.3
+git tag v2.0
+git push origin v2.0
 ```
 
 El workflow `.github/workflows/release.yml` compila y firma los tres APK, genera `version.json` con sus SHA-256 y publica el release en GitHub. La app consulta:

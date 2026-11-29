@@ -2,6 +2,28 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0 - 2026-11-27
+
+### Varias salidas de audio a la vez
+
+- El motor detecta todas las salidas conectadas y aplica a cada una su preset asignado: altavoz, auriculares, USB, HDMI, auxiliar, Bluetooth y otras.
+- Compatible con equipos que reproducen sonido independiente en dos salidas, como el altavoz del teléfono y un altavoz Bluetooth.
+- Cuando dos salidas conectadas usan presets distintos, se desactiva el efecto global de la sesión 0 para evitar la doble ecualización y cada salida se procesa con su propio efecto por sesión.
+- Si todas las salidas comparten el mismo preset, se mantiene el efecto global para toda la mezcla.
+
+### Cobertura total por salida
+
+- El analizador de `dumpsys audio` extrae ahora el tipo de dispositivo y una clave estable de la salida de cada sesión.
+- Las claves Bluetooth usan la dirección MAC; el resto usa la categoría del dispositivo (altavoz, cableados, USB, auxiliar, HDMI u otros).
+- Cada sesión recibe el preset de su salida real, con respaldo a la categoría y al altavoz.
+- La estrategia de accesibilidad de TalkBack se ecualiza con el preset del altavoz.
+- Los receptores de sesiones de reproductores eligen la primera salida conectada y usan el altavoz como respaldo.
+
+### Sistema y permisos
+
+- Nuevo permiso `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` para solicitar la exención de optimizaciones de batería desde Ajustes.
+- Actualizados README, notas de la versión, novedades dentro de la app y avisos de terceros para 2.0.
+
 ## 1.3 - 2026-11-10
 
 ### Cobertura total de canales

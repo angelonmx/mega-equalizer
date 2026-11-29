@@ -1,50 +1,47 @@
-# Mega Equalizer 1.6.1
+# Mega Equalizer 2.0
 
-Esta versión mejora la integración con el servicio de accesibilidad para facilitar la obtención del permiso de Shizuku y la ecualización de TalkBack.
+Esta versión añade ecualización simultánea de varias salidas de audio y mejora la cobertura de llamadas, accesibilidad y dispositivos Bluetooth.
 
 ## Lo más importante
 
-- **Servicio de accesibilidad mejorado**: ahora detecta cuándo aparece el diálogo de permiso de Shizuku e intenta hacer clic automático en los botones "Permitir", "Allow", "Aceptar", "OK" o "Conceder" para facilitar la autorización.
-- **Ecualizador directo a la estrategia de accesibilidad (TalkBack)**: al iniciar la cobertura con Shizuku, la app obtiene el `AudioProductStrategy` id de `USAGE_ASSISTANCE_ACCESSIBILITY` mediante reflexión dentro del proceso de Shizuku (uid 2000, system API) y aplica el ecualizador directamente a esa estrategia.
-- **Método Shizuku (sin root)**: la app lee `dumpsys audio` y ejecuta comandos privilegiados a través de Shizuku si lo tienes instalado y autorizado.
-- **Método Root**: en equipos rooteados, ejecuta `su -c dumpsys audio`.
-- **Cobertura total**: descubre las sesiones de audio activas y les añade un ecualizador propio, sin grabar el audio ni enviar datos a Internet.
-- **3 modos de cobertura**:
-  - **Automático** (recomendado): efecto global para multimedia + efectos por sesión a canales omitidos.
-  - **Solo llamadas y canales omitidos**: sin efecto global, ecualizador solo a llamadas, accesibilidad, notificaciones y alarmas.
-  - **Todas las sesiones**: sin efecto global, ecualizador a cada sesión detectada.
-- **Actualizador corregido**: comprueba actualizaciones cada vez que se abre la interfaz y la descarga funciona con fallback de visibilidad.
+- **Varias salidas de audio a la vez**: Mega Equalizer detecta todas las salidas conectadas (altavoz, auriculares, USB, HDMI, Bluetooth y otras) y aplica a cada una el preset que tenga asignado. Funciona con equipos que reproducen sonido independiente en dos salidas, por ejemplo el altavoz del teléfono y un altavoz Bluetooth.
+- **Sin doble ecualización**: cuando dos salidas conectadas usan presets distintos, el efecto global de la sesión 0 se desactiva y cada salida se ecualiza mediante su propio efecto por sesión.
+- **Preset correcto en Cobertura total**: el análisis de `dumpsys audio` ahora identifica la salida de cada sesión (tipo de dispositivo y dirección Bluetooth). Cada sesión recibe el preset de su salida real, no el de la salida principal.
+- **Llamadas y TalkBack**: la estrategia de accesibilidad se ecualiza con el preset del altavoz, y las llamadas con el preset de su salida (por ejemplo, Bluetooth).
+- **Receptores de sesiones**: los reproductores que anuncian su sesión de audio reciben el preset de la primera salida conectada, con el altavoz como respaldo.
+- **Batería**: nuevo permiso para solicitar la exención de optimizaciones de batería desde Ajustes y evitar que el sistema detenga el servicio.
+- **Documentación y avisos de terceros** actualizados para 2.0.
 
-## Cómo activar la cobertura total
+## Cómo funciona la ecualización de varias salidas
 
-1. Abre **Ajustes → Cobertura total**.
-2. Activa **Cobertura total** y elige el modo.
-3. Elige el método de acceso:
-   - **Shizuku (sin root)**: instala Shizuku desde GitHub (última versión), ábrelo, actívalo y pulsa «Solicitar permiso». Si el servicio de accesibilidad está activo, la app intentará hacer clic automático en el botón de conceder permiso del diálogo de Shizuku.
-   - **Root (avanzado)**: pulsa «Probar acceso root».
-4. El estado mostrará las sesiones activas y cuántas tienen ecualizador.
+1. Conecta dos o más salidas de audio, por ejemplo el altavoz del teléfono y un altavoz Bluetooth.
+2. Asigna un preset a cada salida en **Dispositivos**.
+3. Mega Equalizer aplica cada preset a su salida. Si los presets son distintos, usa efectos por sesión para no aplicar el mismo ecualizador a todas las salidas.
+
+En **Cobertura total**, el preset se elige según la salida detectada para cada sesión. Así, una llamada por Bluetooth usa el preset Bluetooth y TalkBack usa el preset del altavoz.
 
 ## Requisitos y límites
 
-- **Android 8.0 (API 27) o superior** hasta API 37.
-- La estrategia de accesibilidad vía Shizuku requiere que Shizuku esté instalado, activo y autorizado para Mega Equalizer.
-- El clic automático en el diálogo de Shizuku es experimental y puede no funcionar en todos los dispositivos.
-- La cobertura total depende de que Android y el fabricante permitan crear efectos sobre cada sesión/estrategia. Algunos dispositivos bloquean efectos en sesiones de accesibilidad; en esos casos incluso este método puede no funcionar.
+- **Android 8.1 (API 27) o superior**.
+- La **Cobertura total** por ADB necesita Android 11 o superior para el emparejamiento inalámbrico. En Android 8.1–10 se puede usar root o un puerto 5555 ya autorizado.
+- Shizuku es opcional y debe estar instalado, activo y autorizado para Mega Equalizer.
+- La cobertura total depende de que Android y el fabricante permitan crear efectos sobre cada sesión o estrategia. Algunos dispositivos bloquean efectos en sesiones de accesibilidad.
 - Ninguna app normal puede autoconcederse `MODIFY_AUDIO_ROUTING`; Shizuku o root son las vías privilegiadas. Mega Equalizer nunca eleva privilegios por su cuenta.
-- Los sonidos que no crean una sesión de audio propia (algunos tonos del sistema) y los sonidos muy cortos pueden quedar sin ecualizar.
-- La cobertura total es opcional. Sin ella, la app sigue funcionando exactamente como en 1.2 con el efecto global y los perfiles por salida.
+- Los sonidos que no crean una sesión de audio propia y los sonidos muy cortos pueden quedar sin ecualizar.
 
-## Actualización desde 1.6
+## Actualización desde 1.6.1
 
-`versionCode` 1601. La app comprueba la actualización al abrirse, elige el APK de la arquitectura real del dispositivo y verifica el SHA-256, el nombre del paquete y el `versionCode` antes de ofrecer la instalación. Los presets, asignaciones, dispositivos y ajustes existentes se conservan.
+`versionCode` 2000. La app comprueba la actualización al abrirse, elige el APK de la arquitectura real del dispositivo y verifica el SHA-256, el nombre del paquete y el `versionCode` antes de ofrecer la instalación. Los presets, asignaciones, dispositivos y ajustes existentes se conservan. La firma es la misma que en versiones anteriores.
 
 ## APK incluidos
 
 | Archivo | Arquitectura |
 | --- | --- |
-| `mega-equalizer-1.6.1-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
-| `mega-equalizer-1.6.1-armeabi-v7a.apk` | ARM de 32 bits |
-| `mega-equalizer-1.6.1-universal.apk` | ARM64, ARMv7 y x86_64 |
+| `mega-equalizer-2.0-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
+| `mega-equalizer-2.0-armeabi-v7a.apk` | ARM de 32 bits |
+| `mega-equalizer-2.0-universal.apk` | ARM64, ARMv7 y x86_64 |
+
+El release incluye además `version.json` con los SHA-256 de los tres APK.
 
 ## Notas
 

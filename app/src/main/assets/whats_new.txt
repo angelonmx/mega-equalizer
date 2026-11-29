@@ -1,11 +1,9 @@
-Novedades de Mega Equalizer 1.3
+Novedades de Mega Equalizer 2.0
 
-• Cobertura total: descubre las sesiones de audio activas y les añade un ecualizador propio para llegar a llamadas, alarmas, notificaciones y canales que el efecto global del fabricante deja fuera.
-• Modo Automático: mantiene el efecto global para toda la mezcla y añade efectos por sesión solo a llamadas y canales de voz.
-• Modo Solo por sesión (avanzado): libera el efecto global y aplica un ecualizador a cada sesión activa descubierta.
-• Acceso sin root con ADB inalámbrico: la app se empareja con la depuración inalámbrica del propio equipo mediante el puerto y el código de Android, sin PC ni cable.
-• La identidad ADB se genera en el dispositivo y se guarda solo en el almacenamiento privado de Mega Equalizer.
-• Una conexión persistente mantiene las instantáneas de sesiones y se recupera sola tras errores o reinicios de la depuración.
-• Método Root opcional para leer las sesiones con su -c dumpsys audio en equipos rooteados.
-• Toda la pantalla de cobertura está en español y es compatible con TalkBack, con pasos, estados, advertencias y anuncios hablados.
-• Requiere Android 11 o superior para el emparejamiento inalámbrico. Sin ADB, el método Root sigue disponible en equipos rooteados.
+• Varias salidas de audio a la vez: la app detecta todas las salidas conectadas y aplica a cada una su preset asignado.
+• Compatible con equipos que reproducen sonido independiente en dos salidas, como el altavoz del teléfono y un altavoz Bluetooth.
+• Si dos salidas usan presets distintos, se desactiva el efecto global para evitar la doble ecualización y cada salida usa su propio efecto por sesión.
+• Cobertura total por salida: el análisis de dumpsys audio identifica el tipo de dispositivo y la dirección Bluetooth de cada sesión.
+• Cada sesión recibe el preset de su salida real; las llamadas por Bluetooth usan el preset Bluetooth y TalkBack usa el preset del altavoz.
+• Nuevo permiso para solicitar la exención de optimizaciones de batería desde Ajustes.
+• Documentación y avisos de terceros actualizados para 2.0.

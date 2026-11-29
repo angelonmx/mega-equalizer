@@ -1,5 +1,5 @@
 AVISOS DE TERCEROS
-Mega Equalizer 1.4
+Mega Equalizer 2.0
 
 Mega Equalizer incluye las siguientes bibliotecas de terceros. Cada una se
 usa bajo su propia licencia. Los textos completos de las licencias que lo
