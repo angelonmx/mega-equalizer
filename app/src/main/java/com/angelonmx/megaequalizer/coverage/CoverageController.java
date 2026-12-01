@@ -254,10 +254,7 @@ public final class CoverageController {
                 }
             }
             if (sessionRoute == null) {
-                sessionRoute = routesByCategory.get("type:speaker");
-            }
-            if (sessionRoute == null && !allRoutes.isEmpty()) {
-                sessionRoute = allRoutes.get(0);
+                sessionRoute = AudioRouteManager.getPreferredConnectedRoute(context);
             }
 
             Preset preset = repository.resolvePresetForPackage(session.packageName, sessionRoute);
@@ -272,8 +269,8 @@ public final class CoverageController {
         // (TalkBack) obtenida vía Shizuku, así no depende de que se detecte su
         // sesión de audio y no se "escapa" a mitad de la lectura.
         AudioRoute speakerRoute = routesByCategory.get("type:speaker");
-        if (speakerRoute == null && !allRoutes.isEmpty()) {
-            speakerRoute = allRoutes.get(0);
+        if (speakerRoute == null) {
+            speakerRoute = AudioRouteManager.getPreferredConnectedRoute(context);
         }
         if (accessibilityStrategyId != null && accessibilityStrategyId >= 0 && speakerRoute != null) {
             Preset preset = repository.resolvePresetForPackage(

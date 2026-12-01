@@ -4,9 +4,12 @@ import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDevice;
+import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 import android.media.AudioDeviceInfo;
@@ -45,7 +48,7 @@ public final class AudioRouteManager {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    public static AudioRoute getCurrentRoute(Context context) {
+    public static AudioRoute getPreferredConnectedRoute(Context context) {
         List<AudioRoute> routes = listConnectedOutputs(context);
         AudioRoute best = null;
         int bestScore = Integer.MAX_VALUE;
@@ -232,12 +235,13 @@ public final class AudioRouteManager {
             ));
         }
         appendLegacyUsbRoutes(context, routes);
+        boolean hdmi = appendLegacyHdmiRoute(context, routes);
         try {
-            if (!wired && !bluetooth || audioManager.isSpeakerphoneOn()) {
+            if (!wired && !bluetooth && !hdmi || audioManager.isSpeakerphoneOn()) {
                 routes.add(AudioRoute.fallbackSpeaker());
             }
         } catch (RuntimeException ignored) {
-            if (!wired && !bluetooth) {
+            if (!wired && !bluetooth && !hdmi) {
                 routes.add(AudioRoute.fallbackSpeaker());
             }
         }
@@ -254,8 +258,18 @@ public final class AudioRouteManager {
                 for (int i = 0; i < device.getInterfaceCount(); i++) {
                     UsbInterface usbInterface = device.getInterface(i);
                     if (usbInterface.getInterfaceClass() == UsbConstants.USB_CLASS_AUDIO) {
-                        audioInterface = true;
-                        break;
+                        for (int endpointIndex = 0;
+                             endpointIndex < usbInterface.getEndpointCount();
+                             endpointIndex++) {
+                            UsbEndpoint endpoint = usbInterface.getEndpoint(endpointIndex);
+                            if (endpoint.getDirection() == UsbConstants.USB_DIR_OUT) {
+                                audioInterface = true;
+                                break;
+                            }
+                        }
+                        if (audioInterface) {
+                            break;
+                        }
                     }
                 }
                 if (audioInterface) {
@@ -272,6 +286,29 @@ public final class AudioRouteManager {
             }
         } catch (RuntimeException ignored) {
             // USB enumeration is best effort on legacy Android releases.
+        }
+    }
+
+    private static boolean appendLegacyHdmiRoute(Context context, List<AudioRoute> routes) {
+        try {
+            Intent stickyIntent = context.registerReceiver(
+                    null,
+                    new IntentFilter(AudioManager.ACTION_HDMI_AUDIO_PLUG)
+            );
+            if (stickyIntent == null
+                    || stickyIntent.getIntExtra(AudioManager.EXTRA_AUDIO_PLUG_STATE, 0) == 0) {
+                return false;
+            }
+            routes.add(new AudioRoute(
+                    AudioDeviceInfo.TYPE_HDMI,
+                    DeviceCategory.HDMI,
+                    context.getString(R.string.device_hdmi),
+                    null,
+                    true
+            ));
+            return true;
+        } catch (RuntimeException ignored) {
+            return false;
         }
     }
 

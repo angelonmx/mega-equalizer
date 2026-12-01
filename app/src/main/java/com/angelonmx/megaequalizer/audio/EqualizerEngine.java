@@ -155,7 +155,7 @@ public final class EqualizerEngine {
     }
 
     public synchronized boolean isGlobalActive() {
-        return globalDynamics != null || globalEqualizer != null;
+        return isEffectEnabled(globalDynamics) || isEffectEnabled(globalEqualizer);
     }
 
     public synchronized String getEngineLabel() {
@@ -372,6 +372,9 @@ public final class EqualizerEngine {
                         preset.effectsEnabled ? preset.preamp : 0f
                 );
                 globalDynamics.setEnabled(true);
+                if (!isEffectEnabled(globalDynamics)) {
+                    return false;
+                }
                 lastError = "";
                 return true;
             } catch (Throwable error) {
@@ -428,6 +431,10 @@ public final class EqualizerEngine {
         ));
         DynamicsProcessing processor = new DynamicsProcessing(PRIORITY, sessionId, builder.build());
         processor.setEnabled(true);
+        if (!isEffectEnabled(processor)) {
+            processor.release();
+            return null;
+        }
         return processor;
     }
 
@@ -463,10 +470,25 @@ public final class EqualizerEngine {
                 equalizer.setBandLevel(band, millibels);
             }
             equalizer.setEnabled(true);
+            if (!isEffectEnabled(equalizer)) {
+                return false;
+            }
             lastError = "";
             return true;
         } catch (Throwable error) {
             Log.w(TAG, "No se pudo aplicar el ecualizador de respaldo", error);
+            return false;
+        }
+    }
+
+    private boolean isEffectEnabled(AudioEffect effect) {
+        if (effect == null) {
+            return false;
+        }
+        try {
+            return effect.getEnabled();
+        } catch (RuntimeException error) {
+            Log.d(TAG, "No se pudo consultar el estado del efecto", error);
             return false;
         }
     }
@@ -571,7 +593,7 @@ public final class EqualizerEngine {
                         preset.effectsEnabled ? preset.preamp : 0f
                 );
                 dynamics.setEnabled(true);
-                return true;
+                return isEffectEnabled(dynamics);
             } catch (Throwable error) {
                 return false;
             }

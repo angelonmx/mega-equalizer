@@ -135,7 +135,7 @@ public class DevicesActivity extends BaseActivity {
         if (repository == null) {
             return;
         }
-        AudioRoute currentRoute = AudioRouteManager.getCurrentRoute(this);
+        AudioRoute currentRoute = AudioRouteManager.getPreferredConnectedRoute(this);
         boolean accessibility = AccessibilityUtils.isServiceEnabled(this);
         boolean perApp = repository.isPerAppEnabled() && accessibility;
         String foreground = perApp ? repository.getForegroundPackage() : "";

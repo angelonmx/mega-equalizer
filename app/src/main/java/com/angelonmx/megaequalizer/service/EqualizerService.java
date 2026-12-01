@@ -81,7 +81,7 @@ public class EqualizerService extends Service {
                 if (repository.isEnabled() || previewPreset != null) {
                     boolean changed = engine.ensureApplied();
                     if (changed) {
-                        AudioRoute route = AudioRouteManager.getCurrentRoute(EqualizerService.this);
+                        AudioRoute route = AudioRouteManager.getPreferredConnectedRoute(EqualizerService.this);
                         repository.updateServiceStatus(
                                 true,
                                 engine.getCurrentPreset(),
@@ -250,6 +250,7 @@ public class EqualizerService extends Service {
         }
         IntentFilter deviceFilter = new IntentFilter();
         deviceFilter.addAction(AudioManager.ACTION_HEADSET_PLUG);
+        deviceFilter.addAction(AudioManager.ACTION_HDMI_AUDIO_PLUG);
         deviceFilter.addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         deviceFilter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
         deviceFilter.addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
@@ -386,7 +387,7 @@ public class EqualizerService extends Service {
             if (engine.isGlobalActive()) {
                 return;
             }
-            AudioRoute route = AudioRouteManager.getCurrentRoute(this);
+            AudioRoute route = AudioRouteManager.getPreferredConnectedRoute(this);
             Preset preset = previewPreset != null
                     ? previewPreset
                     : repository.resolvePresetForPackage(packageName, route);
@@ -410,7 +411,7 @@ public class EqualizerService extends Service {
         if (engine.isGlobalActive()) {
             return;
         }
-        AudioRoute route = AudioRouteManager.getCurrentRoute(this);
+        AudioRoute route = AudioRouteManager.getPreferredConnectedRoute(this);
         Preset preset = previewPreset != null
                 ? previewPreset
                 : repository.resolvePresetForPackage(packageName, route);
@@ -438,37 +439,16 @@ public class EqualizerService extends Service {
         boolean perApp = repository.isPerAppEnabled() && accessibilityEnabled;
         String foregroundPackage = perApp ? repository.getForegroundPackage() : "";
 
-        // Resolver el preset de cada salida. Cuando hay varias salidas con
-        // presets diferentes (sonido independiente de Samsung), no se puede
-        // usar el efecto global de sesión 0 porque afectaría a todas las
-        // salidas por igual. En ese caso se desactiva el global y se confía
-        // en efectos por sesión (CoverageController y AudioEffectSessionReceiver).
-        AudioRoute primaryRoute = allRoutes.get(0);
+        // AudioManager lista dispositivos conectados, no el dispositivo que
+        // cada pista está usando. El efecto global mantiene audio procesado;
+        // el modo por sesión debe activarse explícitamente para perfiles distintos.
+        AudioRoute primaryRoute = AudioRouteManager.getPreferredConnectedRoute(this);
         Preset primaryPreset = previewPreset != null
                 ? previewPreset
                 : repository.resolvePreset(primaryRoute, foregroundPackage, perApp);
 
-        boolean multiOutputDifferentPresets = false;
-        if (allRoutes.size() > 1) {
-            for (int i = 1; i < allRoutes.size(); i++) {
-                Preset other = previewPreset != null
-                        ? previewPreset
-                        : repository.resolvePreset(allRoutes.get(i), foregroundPackage, perApp);
-                if (!presetsEqual(primaryPreset, other)) {
-                    multiOutputDifferentPresets = true;
-                    break;
-                }
-            }
-        }
-
-        if (multiOutputDifferentPresets && !repository.isSessionOnlyCoverage()) {
-            // Desactivar el efecto global para evitar doble ecualización;
-            // cada salida se ecualiza mediante efectos por sesión.
-            engine.setGlobalAllowed(false);
-        } else {
-            engine.setGlobalAllowed(!repository.isSessionOnlyCoverage());
-            engine.applyPreset(primaryPreset, primaryRoute);
-        }
+        engine.setGlobalAllowed(!repository.isSessionOnlyCoverage());
+        engine.applyPreset(primaryPreset, primaryRoute);
 
         String engineLabel = primaryPreset == null ? "" : engine.getEngineLabel();
         String error = primaryPreset == null ? "" : engine.getLastError();
@@ -496,16 +476,6 @@ public class EqualizerService extends Service {
         sendStateBroadcast();
     }
 
-    private static boolean presetsEqual(Preset a, Preset b) {
-        if (a == null && b == null) {
-            return true;
-        }
-        if (a == null || b == null) {
-            return false;
-        }
-        return a.id.equals(b.id);
-    }
-
     private void updateSessionEffects(List<AudioRoute> allRoutes) {
         if (engine.isGlobalActive()) {
             // El efecto global está activo: las sesiones de reproductores
@@ -519,7 +489,9 @@ public class EqualizerService extends Service {
         if (sessionPackages.isEmpty()) {
             return;
         }
-        AudioRoute primaryRoute = allRoutes.isEmpty() ? null : allRoutes.get(0);
+        AudioRoute primaryRoute = allRoutes.isEmpty()
+                ? null
+                : AudioRouteManager.getPreferredConnectedRoute(this);
         for (Map.Entry<Integer, String> entry
                 : new ConcurrentHashMap<>(sessionPackages).entrySet()) {
             Preset appPreset = previewPreset != null
@@ -646,7 +618,7 @@ public class EqualizerService extends Service {
             String deviceName = repository.getActiveDeviceName();
             if (presetName == null || presetName.isEmpty()) {
                 if (deviceName == null || deviceName.isEmpty()) {
-                    deviceName = AudioRouteManager.getCurrentRoute(this).displayName(this);
+                    deviceName = AudioRouteManager.getPreferredConnectedRoute(this).displayName(this);
                 }
                 text = getString(R.string.notification_text_no_preset_format, deviceName);
             } else {
