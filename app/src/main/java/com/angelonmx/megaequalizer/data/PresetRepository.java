@@ -812,10 +812,9 @@ public final class PresetRepository {
         root.put("autoUpdate", isAutoUpdateEnabled());
         root.put("lastUpdateCheck", getLastUpdateCheck());
         root.put("bandCount", getBandCount());
-        root.put("globalPresetId", getGlobalPresetId());
 
         org.json.JSONArray presetArray = new org.json.JSONArray();
-        for (Preset p : listPresets()) {
+        for (Preset p : getPresets()) {
             presetArray.put(p.toJson());
         }
         root.put("presets", presetArray);
@@ -835,47 +834,50 @@ public final class PresetRepository {
         if (root == null) {
             throw new org.json.JSONException("Null backup JSON");
         }
-        int bands = Preset.sanitizeBandCount(root.optInt("bandCount", getBandCount()));
-        setBandCount(bands);
-
-        org.json.JSONObject prefsObj = root.optJSONObject("preferences");
-        if (prefsObj != null) {
-            android.content.SharedPreferences.Editor editor = preferences.edit();
-            java.util.Iterator<String> keys = prefsObj.keys();
-            while (keys.hasNext()) {
-                String k = keys.next();
-                Object v = prefsObj.opt(k);
-                if (v instanceof Boolean) {
-                    editor.putBoolean(k, (Boolean) v);
-                } else if (v instanceof Integer) {
-                    editor.putInt(k, (Integer) v);
-                } else if (v instanceof Long) {
-                    editor.putLong(k, (Long) v);
-                } else if (v instanceof Double) {
-                    editor.putFloat(k, ((Double) v).floatValue());
-                } else if (v instanceof Float) {
-                    editor.putFloat(k, (Float) v);
-                } else if (v instanceof String) {
-                    editor.putString(k, (String) v);
-                }
-            }
-            editor.putInt(KEY_BAND_COUNT, bands);
-            editor.commit();
-        }
-
         org.json.JSONArray presetArray = root.optJSONArray("presets");
-        if (presetArray != null) {
-            java.util.List<Preset> imported = new java.util.ArrayList<>();
-            for (int i = 0; i < presetArray.length(); i++) {
-                org.json.JSONObject pObj = presetArray.optJSONObject(i);
-                if (pObj != null) {
-                    Preset p = Preset.fromJson(pObj);
-                    p.ensureBandCount(bands);
-                    imported.add(p);
-                }
-            }
-            savePresets(imported);
+        org.json.JSONObject prefsObj = root.optJSONObject("preferences");
+        if (!"mega_equalizer_full_backup".equals(root.optString("format"))
+                || root.optInt("version", -1) != 1
+                || presetArray == null
+                || prefsObj == null) {
+            throw new org.json.JSONException("Unsupported full backup format");
         }
+        int bands = Preset.sanitizeBandCount(root.optInt("bandCount", getBandCount()));
+        java.util.List<Preset> imported = new java.util.ArrayList<>();
+        Preset.setBandCount(bands);
+        for (int i = 0; i < presetArray.length(); i++) {
+            org.json.JSONObject pObj = presetArray.optJSONObject(i);
+            if (pObj == null) {
+                throw new org.json.JSONException("Invalid preset in full backup");
+            }
+            Preset p = Preset.fromJson(pObj);
+            p.ensureBandCount(bands);
+            imported.add(p);
+        }
+
+        android.content.SharedPreferences.Editor editor = preferences.edit().clear();
+        java.util.Iterator<String> keys = prefsObj.keys();
+        while (keys.hasNext()) {
+            String k = keys.next();
+            Object v = prefsObj.opt(k);
+            if (v instanceof Boolean) {
+                editor.putBoolean(k, (Boolean) v);
+            } else if (v instanceof Integer) {
+                editor.putInt(k, (Integer) v);
+            } else if (v instanceof Long) {
+                editor.putLong(k, (Long) v);
+            } else if (v instanceof Double) {
+                editor.putFloat(k, ((Double) v).floatValue());
+            } else if (v instanceof Float) {
+                editor.putFloat(k, (Float) v);
+            } else if (v instanceof String) {
+                editor.putString(k, (String) v);
+            }
+        }
+        editor.putInt(KEY_BAND_COUNT, bands);
+        editor.commit();
+        setBandCount(bands);
+        writePresets(imported);
 
         if (root.has("enabled")) {
             setEnabled(root.optBoolean("enabled", false));
@@ -885,10 +887,6 @@ public final class PresetRepository {
         }
         if (root.has("autoUpdate")) {
             setAutoUpdateEnabled(root.optBoolean("autoUpdate", true));
-        }
-        String globalId = root.optString("globalPresetId", null);
-        if (globalId != null && !globalId.trim().isEmpty()) {
-            setGlobalPresetId(globalId);
         }
     }
 

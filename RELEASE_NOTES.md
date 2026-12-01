@@ -1,21 +1,22 @@
-# Mega Equalizer 2.0.3
+# Mega Equalizer 2.0.4
 
-Publicación de mantenimiento y estabilidad para la versión `2.0.3` (`versionCode` `2003`).
+Publicación de mejoras de audio, presets y accesibilidad para la versión `2.0.4` (`versionCode` `2004`).
 
 ## Lo más importante
 
-- **Versión 2.0.3 (`2003`)**: metadatos de compilación, versión y release alineados en `version.properties`, notas de versión y novedades.
-- **Resolución de conflictos y limpieza de código**: se eliminaron marcadores de conflicto pendientes y se consolidó la estructura de presets de 20 bandas (`-12,0 dB` a `+12,0 dB` en pasos de `0,5 dB`) con migración automática de presets de 10 bandas.
-- **Evaluación de múltiples salidas**: se corrigió la detección de presets distintos entre salidas de audio activas en el servicio para evitar dobles ecualizaciones cuando cada salida tiene asignaciones diferentes.
-- **Importación y exportación `.ppq`**: mantiene compatibilidad completa con archivos `.ppq` / JSON, importación desde el portapapeles y gestión múltiple de presets.
+- **Edición y motor multibanda**: presets configurables de 3 a 32 bandas, previsualización temporal en tiempo real y asignación por salida.
+- **Presets y respaldos**: intercambio individual `.pbmeq`, paquetes `.bpbmeq`, respaldo total `.stnmeq`, compartir y copiar presets.
+- **Navegación y estado**: drawer, pantalla de inicio con salidas activas y presets asignados, y accesos a las secciones principales.
+- **Ajustes**: selección de bandas, configuración de efectos y respaldo completo de presets, ajustes y asignaciones.
+- **Actualizaciones accesibles**: arquitectura, changelog y progreso de descarga visibles; el diálogo permanece abierto hasta ofrecer la instalación.
 
 ## APK incluidos
 
 | Archivo | Arquitectura |
 | --- | --- |
-| `mega-equalizer-2.0.3-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
-| `mega-equalizer-2.0.3-armeabi-v7a.apk` | ARM de 32 bits |
-| `mega-equalizer-2.0.3-universal.apk` | ARM64, ARMv7 y x86_64 |
+| `mega-equalizer-2.0.4-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
+| `mega-equalizer-2.0.4-armeabi-v7a.apk` | ARM de 32 bits |
+| `mega-equalizer-2.0.4-universal.apk` | ARM64, ARMv7 y x86_64 |
 
 El release incluye además `version.json` con los SHA-256 de los tres APK.
 

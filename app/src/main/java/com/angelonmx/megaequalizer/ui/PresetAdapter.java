@@ -137,7 +137,7 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
         holder.summary.setText(context.getString(
                 R.string.preset_summary_format,
                 preamp,
-                Preset.BAND_COUNT
+                preset.gains.length
         ));
         List<String> labels = new ArrayList<>();
         for (String target : repository.getTargetsForPreset(preset.id)) {

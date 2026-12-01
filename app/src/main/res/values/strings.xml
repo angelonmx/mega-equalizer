@@ -87,8 +87,8 @@
     <string name="preset_selected_state">Seleccionado</string>
     <string name="preset_not_selected_state">No seleccionado</string>
     <string name="import_presets_file">Importar archivo de preset</string>
-    <string name="export_selected_presets">Exportar seleccionados (.ppq)</string>
-    <string name="share_selected_presets">Compartir seleccionados (.ppq)</string>
+    <string name="export_selected_presets">Exportar seleccionados (.bpbmeq)</string>
+    <string name="share_selected_presets">Compartir seleccionados (.bpbmeq)</string>
     <string name="delete_selected_presets">Eliminar seleccionados</string>
     <string name="delete_selected_title">Eliminar presets</string>
     <string name="delete_selected_message">¿Quieres eliminar los presets seleccionados (%1$d)? También se quitarán sus asignaciones y ajustes por aplicación.</string>
@@ -100,7 +100,7 @@
     <string name="share_presets_started_format">Compartiendo %1$d presets.</string>
     <string name="export_success_format">Se exportaron %1$d presets a %2$s.</string>
     <string name="export_error_title">No se pudo exportar</string>
-    <string name="export_error_message">No se pudo escribir el archivo .ppq. Inténtalo de nuevo.</string>
+    <string name="export_error_message">No se pudo escribir el archivo del preset. Inténtalo de nuevo.</string>
     <string name="share_error_message">No se encontró una aplicación para compartir el archivo.</string>
     <string name="import_success_title">Presets importados</string>
     <string name="import_success_format">Se importaron %1$d presets.</string>
@@ -112,8 +112,8 @@
     <string name="imported_preset_default_name">Preset importado</string>
     <string name="ppq_error_empty">El contenido está vacío.</string>
     <string name="ppq_error_invalid_json">El contenido no es un JSON válido.</string>
-    <string name="ppq_error_format">El archivo no tiene el formato .ppq esperado.</string>
-    <string name="ppq_error_version">La versión del archivo .ppq no es compatible.</string>
+    <string name="ppq_error_format">El archivo no tiene un formato de preset compatible.</string>
+    <string name="ppq_error_version">La versión del archivo de preset no es compatible.</string>
     <string name="ppq_error_no_presets">El archivo no contiene presets.</string>
     <string name="ppq_error_too_many">El archivo contiene demasiados presets (máximo %1$d).</string>
     <string name="ppq_error_preset_name">Todos los presets deben tener un nombre.</string>
@@ -517,6 +517,7 @@
 
     <!-- Errors and effects -->
     <string name="engine_dynamics">DynamicsProcessing, 20 bandas</string>
+    <string name="engine_dynamics_format">DynamicsProcessing, %1$d bandas</string>
     <string name="engine_equalizer_format">Ecualizador del sistema, %1$d bandas</string>
     <string name="engine_session_only">Sesiones de audio compatibles</string>
     <string name="engine_unavailable">Efectos globales no disponibles</string>
@@ -570,6 +571,8 @@
     <string name="band_count_value_format">%1$d bandas activas</string>
     <string name="band_count_dialog_title">Seleccionar número de bandas (3–32)</string>
     <string name="band_count_changed_format">Ecualizador configurado a %1$d bandas</string>
+    <string name="hertz_accessible">hercios</string>
+    <string name="kilohertz_accessible">kilohercios</string>
     <string name="updates_title">Actualizaciones</string>
     <string name="updates_status_searching">Buscando actualización...</string>
     <string name="updates_status_available_format">Actualización disponible: %1$s</string>

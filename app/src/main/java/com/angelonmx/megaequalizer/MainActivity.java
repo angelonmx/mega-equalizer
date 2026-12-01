@@ -30,6 +30,8 @@ import com.angelonmx.megaequalizer.util.AccessibilityUtils;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
+import java.util.List;
+
 /** Main status screen and entry point for every section. */
 public class MainActivity extends BaseActivity {
 
@@ -40,6 +42,8 @@ public class MainActivity extends BaseActivity {
     private TextView textActiveDevice;
     private TextView textNoPreset;
     private TextView textEngine;
+    private TextView textCurrentVersion;
+    private TextView textActiveOutputs;
     private MaterialCardView cardAccessibility;
     private boolean bindingSwitch;
     private boolean receiverRegistered;
@@ -79,6 +83,7 @@ public class MainActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         repository = PresetRepository.get(this);
+        setupDrawerToolbar(R.id.nav_home);
 
         switchEnabled = findViewById(R.id.switchEnabled);
         textStatus = findViewById(R.id.textStatus);
@@ -86,6 +91,8 @@ public class MainActivity extends BaseActivity {
         textActiveDevice = findViewById(R.id.textActiveDevice);
         textNoPreset = findViewById(R.id.textNoPreset);
         textEngine = findViewById(R.id.textEngine);
+        textCurrentVersion = findViewById(R.id.textCurrentVersion);
+        textActiveOutputs = findViewById(R.id.textActiveOutputs);
         cardAccessibility = findViewById(R.id.cardAccessibility);
 
         switchEnabled.setOnCheckedChangeListener((button, checked) -> {
@@ -254,6 +261,28 @@ public class MainActivity extends BaseActivity {
                 textActiveDevice,
                 getString(R.string.current_device_format, route.displayName(this))
         );
+        setTextIfChanged(textCurrentVersion, getString(
+                R.string.version_current_format,
+                BuildConfig.VERSION_NAME,
+                BuildConfig.VERSION_CODE
+        ));
+        List<AudioRoute> routes = AudioRouteManager.listConnectedOutputs(this);
+        StringBuilder outputs = new StringBuilder(getString(R.string.active_outputs_heading));
+        for (AudioRoute output : routes) {
+            Preset assigned = repository.resolvePreset(
+                    output,
+                    foreground,
+                    perApp
+            );
+            outputs.append('\n').append(getString(
+                    R.string.output_preset_line_format,
+                    output.displayName(this),
+                    assigned == null
+                            ? getString(R.string.output_no_preset_assigned)
+                            : assigned.name
+            ));
+        }
+        setTextIfChanged(textActiveOutputs, outputs.toString());
 
         boolean showNoPreset = enabled && preset == null;
         textNoPreset.setVisibility(showNoPreset ? View.VISIBLE : View.GONE);

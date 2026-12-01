@@ -7,8 +7,9 @@ Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por a
 ## Características
 
 - **Accesible con TalkBack**: etiquetas claras, descripciones de estado, objetivos táctiles grandes, navegación por encabezados y anuncios hablados al guardar o asignar.
-- **Presets de 20 bandas**: 20 Hz a 20 kHz, ganancia de −12,0 dB a +12,0 dB en pasos de 0,5 dB, preamp, plantillas rápidas y edición con botones `−` / `+` además de los controles deslizantes.
-- **Importación y exportación `.ppq`**: comparte o guarda presets en un archivo validado, importa archivos `.ppq` o JSON y pega un preset directamente desde el portapapeles. Los presets antiguos de 10 bandas se migran automáticamente.
+- **Presets configurables de 3 a 32 bandas**: 20 Hz a 20 kHz, ganancia de −12,0 dB a +12,0 dB en pasos de 0,5 dB, preamp, plantillas rápidas y controles accesibles.
+- **Importación y exportación `.pbmeq` / `.bpbmeq`**: comparte presets individuales o paquetes, importa archivos compatibles y copia los presets al portapapeles. Los presets antiguos se migran automáticamente.
+- **Respaldo completo `.stnmeq`**: conserva presets, preferencias y asignaciones de dispositivos.
 - **Asignación por salida de audio concreta**:
   - altavoz del teléfono;
   - auriculares o entrada auxiliar cableados;
@@ -41,9 +42,9 @@ Descarga el APK desde la página de [Releases](https://github.com/angelonmx/mega
 
 | Archivo | Arquitectura | Cuándo usarlo |
 | --- | --- | --- |
-| `mega-equalizer-2.0.1-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
-| `mega-equalizer-2.0.1-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
-| `mega-equalizer-2.0.1-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
+| `mega-equalizer-2.0.4-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
+| `mega-equalizer-2.0.4-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
+| `mega-equalizer-2.0.4-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
 
 Puedes consultar la arquitectura de tu teléfono en **Ajustes → Acerca del teléfono → Información del procesador**, o instalar la versión universal.
 
@@ -74,7 +75,7 @@ Todos los APK publicados se firman con la misma clave. Huella SHA-256 del certif
 También puedes comprobarlo con Android SDK Build Tools:
 
 ```bash
-apksigner verify --print-certs mega-equalizer-2.0.1-arm64-v8a.apk
+apksigner verify --print-certs mega-equalizer-2.0.4-arm64-v8a.apk
 ```
 
 ## Primeros pasos

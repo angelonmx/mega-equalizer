@@ -6,6 +6,8 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -30,6 +32,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -45,6 +48,7 @@ import java.util.UUID;
 public class PresetEditorActivity extends BaseActivity {
 
     public static final String EXTRA_PRESET_ID = "preset_id";
+    public static final String EXTRA_INITIAL_NAME = "initial_name";
 
     private static final int[] BAND_VISIBLE_LABELS = {
             R.string.band_short_20,
@@ -107,6 +111,9 @@ public class PresetEditorActivity extends BaseActivity {
     private boolean loading = true;
     private boolean dirty;
     private boolean saved;
+    private boolean previewStarted;
+    private final Handler previewHandler = new Handler(Looper.getMainLooper());
+    private final Runnable previewRunnable = this::applyPreview;
 
     private TextInputLayout nameLayout;
     private TextInputEditText editName;
@@ -124,12 +131,14 @@ public class PresetEditorActivity extends BaseActivity {
     private MaterialCheckBox checkOther;
     private TextView textSpecificSummary;
     private MaterialButton buttonChooseSpecific;
+    private MaterialSwitch switchEffectsEnabled;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_preset_editor);
         repository = PresetRepository.get(this);
+        repository.getBandCount();
 
         MaterialToolbar toolbar = setupBackToolbar();
         toolbar.setOnMenuItemClickListener(this::onMenuItemClick);
@@ -138,6 +147,7 @@ public class PresetEditorActivity extends BaseActivity {
         Preset existing = repository.getPreset(presetId);
         isNew = existing == null;
         preset = isNew ? new Preset() : existing.copy();
+        preset.ensureBandCount(repository.getBandCount());
         if (isNew) {
             presetId = null;
         }
@@ -145,7 +155,15 @@ public class PresetEditorActivity extends BaseActivity {
 
         nameLayout = findViewById(R.id.nameLayout);
         editName = findViewById(R.id.editName);
+        if (isNew) {
+            preset.name = getIntent().getStringExtra(EXTRA_INITIAL_NAME);
+            if (preset.name == null) {
+                preset.name = "";
+            }
+        }
         editName.setText(preset.name);
+        switchEffectsEnabled = findViewById(R.id.switchEffectsEnabled);
+        switchEffectsEnabled.setChecked(preset.effectsEnabled);
 
         checkAll = findViewById(R.id.checkAllDevices);
         checkSpeaker = findViewById(R.id.checkSpeaker);
@@ -176,6 +194,7 @@ public class PresetEditorActivity extends BaseActivity {
                 if (!loading) {
                     dirty = true;
                     nameLayout.setError(null);
+                    schedulePreview();
                 }
             }
         });
@@ -183,6 +202,7 @@ public class PresetEditorActivity extends BaseActivity {
         View.OnClickListener dirtyClick = view -> {
             if (!loading) {
                 dirty = true;
+                schedulePreview();
             }
         };
         checkAll.setOnClickListener(dirtyClick);
@@ -193,11 +213,26 @@ public class PresetEditorActivity extends BaseActivity {
         checkAux.setOnClickListener(dirtyClick);
         checkHdmi.setOnClickListener(dirtyClick);
         checkOther.setOnClickListener(dirtyClick);
-
+        switchEffectsEnabled.setOnCheckedChangeListener((button, checked) -> {
+            if (!loading) {
+                dirty = true;
+                announce(getString(
+                        R.string.editor_effects_enabled_announcement,
+                        checked ? getString(R.string.yes) : getString(R.string.no)
+                ));
+                schedulePreview();
+            }
+        });
         buttonChooseSpecific.setOnClickListener(view -> chooseSpecificDevices());
         findViewById(R.id.buttonTemplate).setOnClickListener(view -> showTemplates());
         findViewById(R.id.buttonImportClipboard).setOnClickListener(view -> importFromClipboard());
         findViewById(R.id.buttonSave).setOnClickListener(view -> savePreset());
+        findViewById(R.id.buttonCategoryEqualizer).setOnClickListener(view ->
+                scrollToSection(R.id.sectionEqualizer));
+        findViewById(R.id.buttonCategoryEffects).setOnClickListener(view ->
+                scrollToSection(R.id.sectionEffects));
+        findViewById(R.id.buttonCategoryDevices).setOnClickListener(view ->
+                scrollToSection(R.id.sectionDevices));
 
         MaterialButton deleteButton = findViewById(R.id.buttonDelete);
         deleteButton.setVisibility(isNew ? View.GONE : View.VISIBLE);
@@ -212,6 +247,26 @@ public class PresetEditorActivity extends BaseActivity {
 
         loading = false;
         dirty = false;
+    }
+
+    @Override
+    protected void onDestroy() {
+        previewHandler.removeCallbacksAndMessages(null);
+        if (previewStarted) {
+            EqualizerService.clearPreview(this);
+        }
+        super.onDestroy();
+    }
+
+    private void scrollToSection(int sectionId) {
+        View section = findViewById(sectionId);
+        View scroll = findViewById(R.id.editorScroll);
+        if (section != null && scroll != null) {
+            ((android.widget.ScrollView) scroll).smoothScrollTo(0, section.getTop());
+            if (section instanceof TextView) {
+                announce(((TextView) section).getText());
+            }
+        }
     }
 
     private void buildControls() {
@@ -230,21 +285,61 @@ public class PresetEditorActivity extends BaseActivity {
         preampContainer.addView(preampControl);
 
         LinearLayout bandsContainer = findViewById(R.id.bandsContainer);
-        for (int band = 0; band < Preset.BAND_COUNT; band++) {
+        float[] frequencies = Preset.getFrequencies(preset.gains.length);
+        for (int band = 0; band < preset.gains.length; band++) {
             BandControlView control = new BandControlView(
                     this,
-                    getString(BAND_VISIBLE_LABELS[band]),
-                    getString(BAND_ACCESSIBLE_LABELS[band]),
+                    visibleFrequencyLabel(frequencies[band]),
+                    accessibleFrequencyLabel(frequencies[band]),
                     preset.gains[band]
             );
             control.setOnGainChangedListener((gain, fromUser) -> {
                 if (!loading) {
                     dirty = true;
+                    schedulePreview();
                 }
             });
             bandControls.add(control);
             bandsContainer.addView(control);
         }
+    }
+
+    private String visibleFrequencyLabel(float frequency) {
+        if (frequency >= 1000f) {
+            String value = String.format(Locale.getDefault(), "%.1f", frequency / 1000f)
+                    .replaceAll("[,.]0$", "");
+            return value + " kHz";
+        }
+        return Math.round(frequency) + " Hz";
+    }
+
+    private String accessibleFrequencyLabel(float frequency) {
+        if (frequency >= 1000f) {
+            String value = String.format(Locale.getDefault(), "%.1f", frequency / 1000f)
+                    .replaceAll("[,.]0$", "");
+            return value + " " + getString(R.string.kilohertz_accessible);
+        }
+        return Math.round(frequency) + " " + getString(R.string.hertz_accessible);
+    }
+
+    private void schedulePreview() {
+        previewHandler.removeCallbacks(previewRunnable);
+        previewHandler.postDelayed(previewRunnable, 120L);
+    }
+
+    private void applyPreview() {
+        if (saved || isFinishing() || isDestroyed()) {
+            return;
+        }
+        Preset preview = preset.copy();
+        preview.name = editName.getText() == null ? preset.name : editName.getText().toString();
+        preview.preamp = preampControl.getGain();
+        preview.effectsEnabled = switchEffectsEnabled.isChecked();
+        for (int band = 0; band < bandControls.size(); band++) {
+            preview.gains[band] = bandControls.get(band).getGain();
+        }
+        EqualizerService.previewPreset(this, preview);
+        previewStarted = true;
     }
 
     private void loadAssignments() {
@@ -299,7 +394,14 @@ public class PresetEditorActivity extends BaseActivity {
         if (which < 0 || which >= TEMPLATE_GAINS.length) {
             return;
         }
-        float[] gains = TEMPLATE_GAINS[which];
+        Preset template = Preset.fromBands(
+                null,
+                "",
+                Preset.STANDARD_20_FREQUENCIES,
+                TEMPLATE_GAINS[which],
+                0f
+        );
+        float[] gains = template.gains;
         for (int band = 0; band < bandControls.size() && band < gains.length; band++) {
             bandControls.get(band).setGain(gains[band]);
         }
@@ -373,12 +475,14 @@ public class PresetEditorActivity extends BaseActivity {
         loading = true;
         editName.setText(imported.name);
         preampControl.setGain(imported.preamp);
+        switchEffectsEnabled.setChecked(imported.effectsEnabled);
         for (int band = 0; band < bandControls.size() && band < imported.gains.length; band++) {
             bandControls.get(band).setGain(imported.gains[band]);
         }
         loading = previousLoading;
         nameLayout.setError(null);
         dirty = true;
+        schedulePreview();
         String message = getString(R.string.clipboard_import_success_format, imported.name);
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
         announce(message);
@@ -504,6 +608,7 @@ public class PresetEditorActivity extends BaseActivity {
         for (int band = 0; band < bandControls.size(); band++) {
             preset.gains[band] = bandControls.get(band).getGain();
         }
+        preset.effectsEnabled = switchEffectsEnabled.isChecked();
 
         Set<String> targets = collectTargets();
         Map<String, String> conflicts = repository.findConflicts(targets, preset.id);
@@ -564,6 +669,11 @@ public class PresetEditorActivity extends BaseActivity {
         presetId = preset.id;
         saved = true;
         dirty = false;
+        previewHandler.removeCallbacks(previewRunnable);
+        if (previewStarted) {
+            EqualizerService.clearPreview(this);
+            previewStarted = false;
+        }
         EqualizerService.requestRefresh(this);
         Toast.makeText(this, R.string.preset_saved, Toast.LENGTH_SHORT).show();
         finish();
@@ -599,6 +709,10 @@ public class PresetEditorActivity extends BaseActivity {
                 .setNegativeButton(R.string.keep_editing, null)
                 .setPositiveButton(R.string.discard, (dialog, which) -> {
                     saved = true;
+                    if (previewStarted) {
+                        EqualizerService.clearPreview(this);
+                        previewStarted = false;
+                    }
                     finish();
                 })
                 .show();

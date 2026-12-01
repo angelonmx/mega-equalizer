@@ -21,6 +21,7 @@
             app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge" />
 
         <ScrollView
+            android:id="@+id/editorScroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -58,6 +59,48 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_s"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonCategoryEqualizer"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="@dimen/touch_target"
+                        android:text="@string/bands_heading" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonCategoryEffects"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="@dimen/touch_target"
+                        android:text="@string/editor_section_effects" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonCategoryDevices"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="@dimen/touch_target"
+                        android:text="@string/editor_section_devices" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:text="@string/editor_preview_active_note"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
                     android:baselineAligned="false"
                     android:orientation="horizontal">
 
@@ -83,6 +126,7 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/sectionEqualizer"
                     style="@style/Widget.MegaEqualizer.SectionHeading"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -125,6 +169,22 @@
                     android:orientation="vertical" />
 
                 <TextView
+                    android:id="@+id/sectionEffects"
+                    style="@style/Widget.MegaEqualizer.SectionHeading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_l"
+                    android:text="@string/editor_section_effects" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchEffectsEnabled"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target"
+                    android:text="@string/editor_effects_enabled_switch" />
+
+                <TextView
+                    android:id="@+id/sectionDevices"
                     style="@style/Widget.MegaEqualizer.SectionHeading"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
