@@ -11,7 +11,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
-import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -27,25 +26,20 @@ import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.service.EqualizerService;
 import com.angelonmx.megaequalizer.update.UpdateChecker;
 import com.angelonmx.megaequalizer.util.AccessibilityUtils;
-import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.util.List;
 
 /** Main status screen and entry point for every section. */
 public class MainActivity extends BaseActivity {
 
+    private static final String KEY_NOTIFICATION_PERMISSION_REQUESTED =
+            "notification_permission_requested";
+    private static final String KEY_BLUETOOTH_PERMISSION_REQUESTED =
+            "bluetooth_permission_requested";
+
     private PresetRepository repository;
-    private MaterialSwitch switchEnabled;
     private TextView textStatus;
-    private TextView textActivePreset;
-    private TextView textActiveDevice;
-    private TextView textNoPreset;
-    private TextView textEngine;
-    private TextView textCurrentVersion;
     private TextView textActiveOutputs;
-    private MaterialCardView cardAccessibility;
-    private boolean bindingSwitch;
     private boolean receiverRegistered;
     private boolean readyReceiverRegistered;
 
@@ -76,6 +70,17 @@ public class MainActivity extends BaseActivity {
                             Toast.LENGTH_LONG
                     ).show();
                 }
+                requestBluetoothPermissionIfNeeded();
+            });
+    private final ActivityResultLauncher<String> bluetoothPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!granted) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            R.string.bluetooth_permission_denied,
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
             });
 
     @Override
@@ -85,50 +90,8 @@ public class MainActivity extends BaseActivity {
         repository = PresetRepository.get(this);
         setupDrawerToolbar(R.id.nav_home);
 
-        switchEnabled = findViewById(R.id.switchEnabled);
         textStatus = findViewById(R.id.textStatus);
-        textActivePreset = findViewById(R.id.textActivePreset);
-        textActiveDevice = findViewById(R.id.textActiveDevice);
-        textNoPreset = findViewById(R.id.textNoPreset);
-        textEngine = findViewById(R.id.textEngine);
-        textCurrentVersion = findViewById(R.id.textCurrentVersion);
         textActiveOutputs = findViewById(R.id.textActiveOutputs);
-        cardAccessibility = findViewById(R.id.cardAccessibility);
-
-        switchEnabled.setOnCheckedChangeListener((button, checked) -> {
-            if (bindingSwitch) {
-                return;
-            }
-            if (checked) {
-                enableEqualizer();
-            } else {
-                disableEqualizer();
-            }
-        });
-
-        findViewById(R.id.buttonAssign).setOnClickListener(view ->
-                startActivity(new Intent(this, DevicesActivity.class)));
-        findViewById(R.id.buttonAccessibility).setOnClickListener(view ->
-                AccessibilityUtils.openAccessibilitySettings(this));
-
-        MaterialCardView cardPresets = findViewById(R.id.cardPresets);
-        MaterialCardView cardDevices = findViewById(R.id.cardDevices);
-        MaterialCardView cardApps = findViewById(R.id.cardApps);
-        MaterialCardView cardSettings = findViewById(R.id.cardSettings);
-
-        cardPresets.setContentDescription(getString(R.string.nav_presets_description));
-        cardDevices.setContentDescription(getString(R.string.nav_devices_description));
-        cardApps.setContentDescription(getString(R.string.nav_apps_description));
-        cardSettings.setContentDescription(getString(R.string.nav_settings_description));
-
-        cardPresets.setOnClickListener(view ->
-                startActivity(new Intent(this, PresetListActivity.class)));
-        cardDevices.setOnClickListener(view ->
-                startActivity(new Intent(this, DevicesActivity.class)));
-        cardApps.setOnClickListener(view ->
-                startActivity(new Intent(this, AppsActivity.class)));
-        cardSettings.setOnClickListener(view ->
-                startActivity(new Intent(this, SettingsActivity.class)));
 
         UpdateChecker.reconcilePendingDownload(this);
         handler.postDelayed(() -> {
@@ -173,6 +136,7 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        requestInitialRuntimePermissions();
         if (repository.isEnabled()) {
             EqualizerService.start(this);
         }
@@ -205,26 +169,37 @@ public class MainActivity extends BaseActivity {
         super.onDestroy();
     }
 
-    private void enableEqualizer() {
-        repository.setEnabled(true);
-        EqualizerService.start(this);
-        requestNotificationPermissionIfNeeded();
-        updateStatus();
-    }
-
-    private void disableEqualizer() {
-        EqualizerService.requestStop(this);
-        updateStatus();
-    }
-
-    private void requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+    private void requestInitialRuntimePermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+                && !repository.getPreferences().getBoolean(
+                        KEY_NOTIFICATION_PERMISSION_REQUESTED,
+                        false
+                )) {
+            repository.getPreferences().edit()
+                    .putBoolean(KEY_NOTIFICATION_PERMISSION_REQUESTED, true)
+                    .apply();
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
             return;
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        requestBluetoothPermissionIfNeeded();
+    }
+
+    private void requestBluetoothPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                || ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
+                == PackageManager.PERMISSION_GRANTED
+                || repository.getPreferences().getBoolean(
+                        KEY_BLUETOOTH_PERMISSION_REQUESTED,
+                        false
+                )) {
+            return;
         }
+        repository.getPreferences().edit()
+                .putBoolean(KEY_BLUETOOTH_PERMISSION_REQUESTED, true)
+                .apply();
+        bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT);
     }
 
     private void updateStatus() {
@@ -232,49 +207,29 @@ public class MainActivity extends BaseActivity {
             return;
         }
         boolean enabled = repository.isEnabled();
-        bindingSwitch = true;
-        switchEnabled.setChecked(enabled);
-        bindingSwitch = false;
-
-        AudioRoute route = AudioRouteManager.getCurrentRoute(this);
         boolean accessibility = AccessibilityUtils.isServiceEnabled(this);
         boolean perApp = repository.isPerAppEnabled() && accessibility;
         String foreground = perApp ? repository.getForegroundPackage() : "";
-        Preset preset = repository.isEnabled()
-                ? repository.resolvePreset(route, foreground, perApp)
-                : null;
-
-        if (!enabled) {
-            setTextIfChanged(textStatus, getString(R.string.eq_status_off));
-            setTextIfChanged(textActivePreset, getString(R.string.active_preset_none));
-        } else if (preset != null) {
-            setTextIfChanged(textStatus, getString(R.string.eq_status_on));
-            setTextIfChanged(
-                    textActivePreset,
-                    getString(R.string.active_preset_format, preset.name)
-            );
-        } else {
-            setTextIfChanged(textStatus, getString(R.string.eq_status_no_preset));
-            setTextIfChanged(textActivePreset, getString(R.string.active_preset_none));
-        }
         setTextIfChanged(
-                textActiveDevice,
-                getString(R.string.current_device_format, route.displayName(this))
+                textStatus,
+                getString(enabled ? R.string.eq_status_on : R.string.eq_status_off)
         );
-        setTextIfChanged(textCurrentVersion, getString(
-                R.string.version_current_format,
-                BuildConfig.VERSION_NAME,
-                BuildConfig.VERSION_CODE
-        ));
+
         List<AudioRoute> routes = AudioRouteManager.listConnectedOutputs(this);
-        StringBuilder outputs = new StringBuilder(getString(R.string.active_outputs_heading));
+        StringBuilder outputs = new StringBuilder();
+        if (routes.isEmpty()) {
+            outputs.append(getString(R.string.output_no_active_outputs));
+        }
         for (AudioRoute output : routes) {
             Preset assigned = repository.resolvePreset(
                     output,
                     foreground,
                     perApp
             );
-            outputs.append('\n').append(getString(
+            if (outputs.length() > 0) {
+                outputs.append('\n');
+            }
+            outputs.append(getString(
                     R.string.output_preset_line_format,
                     output.displayName(this),
                     assigned == null
@@ -283,24 +238,6 @@ public class MainActivity extends BaseActivity {
             ));
         }
         setTextIfChanged(textActiveOutputs, outputs.toString());
-
-        boolean showNoPreset = enabled && preset == null;
-        textNoPreset.setVisibility(showNoPreset ? View.VISIBLE : View.GONE);
-        findViewById(R.id.buttonAssign).setVisibility(showNoPreset ? View.VISIBLE : View.GONE);
-
-        String engine = repository.getActiveEngineLabel();
-        String error = repository.getActiveError();
-        if (!enabled) {
-            setTextIfChanged(textEngine, "");
-        } else if (!TextUtils.isEmpty(error)) {
-            setTextIfChanged(textEngine, error);
-        } else if (!TextUtils.isEmpty(engine) && preset != null) {
-            setTextIfChanged(textEngine, getString(R.string.engine_format, engine));
-        } else {
-            setTextIfChanged(textEngine, getString(R.string.notification_text_initializing));
-        }
-
-        cardAccessibility.setVisibility(accessibility ? View.GONE : View.VISIBLE);
     }
 
     private void setTextIfChanged(TextView view, String text) {

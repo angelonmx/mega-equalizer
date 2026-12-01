@@ -20,12 +20,14 @@ Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por a
   - comodín «Cualquier dispositivo».
 - **Persistencia por dispositivo**: cada asignación guarda el nombre, el tipo, la dirección y los detalles de la salida. El preset se vuelve a aplicar cuando ese dispositivo regresa, aunque esté desconectado durante un tiempo. La pantalla **Dispositivos recordados** permite revisarlos y reasignarlos.
 - **Prioridad clara**: salida concreta → categoría → «Cualquier dispositivo» → sin efecto.
+- **Dispositivos organizados**: salidas conectadas, categorías generales, dispositivos Bluetooth y dispositivos recordados aparecen en grupos separados.
 - **Varias salidas a la vez**: detecta todas las salidas conectadas y aplica a cada una su preset, incluso cuando el equipo reproduce sonido independiente en dos salidas (por ejemplo, altavoz del teléfono y altavoz Bluetooth).
 - **Cobertura global**: el motor principal procesa la mezcla completa de audio, incluidos los canales de accesibilidad y la voz de TalkBack, cuando el fabricante permite efectos globales.
 - **Cobertura total (opcional)**: descubre las sesiones de audio activas mediante ADB inalámbrico local o root y añade un ecualizador propio a llamadas, alarmas, notificaciones y canales que el efecto global deja fuera. Dos modos: **Automático** (global + sesiones de llamada y voz) y **Solo por sesión** (avanzado).
 - **Perfiles por aplicación (opcionales y experimentales)**: usan el servicio de accesibilidad para detectar el paquete en primer plano y mantener activo el motor global.
 - **Servicio persistente**: bucle de salud cada 20 segundos, vigilancia desde accesibilidad cada 15 segundos, recuperación tras reinicios y actualizaciones, y reinicio automático si Android lo detiene.
 - **Servicio en primer plano**: muestra el preset activo en una notificación y permite desactivar la ecualización sin abrir la app.
+- **Permisos centralizados**: consulta el estado y abre los ajustes del sistema para notificaciones, Bluetooth, accesibilidad, batería e instalación de actualizaciones.
 - **Actualizaciones accesibles**: se comprueban únicamente al abrir la app, muestran el registro de cambios y las arquitecturas del dispositivo, eligen el APK correcto, verifican SHA-256 y abren el instalador del sistema. TalkBack anuncia el progreso de la descarga y se muestra un diálogo al terminar.
 - **Novedades una sola vez**: al abrir por primera vez una versión recién instalada se muestra su registro de cambios.
 - **Tema claro, oscuro o automático**.
@@ -42,9 +44,9 @@ Descarga el APK desde la página de [Releases](https://github.com/angelonmx/mega
 
 | Archivo | Arquitectura | Cuándo usarlo |
 | --- | --- | --- |
-| `mega-equalizer-2.0.4-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
-| `mega-equalizer-2.0.4-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
-| `mega-equalizer-2.0.4-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
+| `mega-equalizer-2.0.5-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
+| `mega-equalizer-2.0.5-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
+| `mega-equalizer-2.0.5-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
 
 Puedes consultar la arquitectura de tu teléfono en **Ajustes → Acerca del teléfono → Información del procesador**, o instalar la versión universal.
 
@@ -75,15 +77,17 @@ Todos los APK publicados se firman con la misma clave. Huella SHA-256 del certif
 También puedes comprobarlo con Android SDK Build Tools:
 
 ```bash
-apksigner verify --print-certs mega-equalizer-2.0.4-arm64-v8a.apk
+apksigner verify --print-certs mega-equalizer-2.0.5-arm64-v8a.apk
 ```
 
 ## Primeros pasos
 
+Al iniciar la app por primera vez, Android solicitará los permisos runtime de notificaciones y Bluetooth cuando sean necesarios. Los accesos especiales (como accesibilidad o batería) se conceden manualmente en **Ajustes → Permisos**. Una instalación nueva deja la ecualización activada de forma predeterminada.
+
 1. Abre **Presets** y crea uno con el botón **Crear preset**.
 2. Ajusta el preamp y las bandas. Los botones `−` y `+` permiten cambios precisos; los controles deslizantes son más rápidos.
 3. Entra en **Dispositivos** y elige a qué salida se aplica el preset. También puedes asignarlo desde el editor del preset.
-4. Vuelve al inicio y activa **Activar ecualización**.
+4. En **Ajustes**, activa **Activar ecualización** si está desactivada.
 5. Si la salida actual no tiene preset, el estado lo indicará y no se aplicará ningún efecto.
 
 ### Prioridad de asignaciones

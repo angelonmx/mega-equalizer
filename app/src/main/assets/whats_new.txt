@@ -1,6 +1,6 @@
-Novedades de Mega Equalizer 2.0.4
+Novedades de Mega Equalizer 2.0.5
 
-• Versión 2.0.4 (código 2004) con navegación renovada y estado de salidas de audio.
-• Presets editables de 3 a 32 bandas, asignación por dispositivo y previsualización en tiempo real.
-• Exportación e importación de presets, paquetes y respaldos completos.
-• Mejoras de accesibilidad y seguimiento de progreso en actualizaciones.
+• Inicio simplificado con el estado del servicio y el preset asignado a cada salida activa.
+• Dispositivos organizados por salidas conectadas, categorías generales, Bluetooth y equipos recordados.
+• Nueva sección de Permisos con estado y acceso a los ajustes del sistema.
+• Solicitud inicial de notificaciones y Bluetooth, con opción de reintentarlo desde Permisos.
