@@ -90,6 +90,10 @@ public final class PresetRepository {
     private PresetRepository(Context context) {
         this.context = context.getApplicationContext();
         this.preferences = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!preferences.contains(KEY_ENABLED)
+                && !preferences.contains(KEY_LAST_RUN_VERSION_CODE)) {
+            preferences.edit().putBoolean(KEY_ENABLED, true).apply();
+        }
     }
 
     public static PresetRepository get(Context context) {

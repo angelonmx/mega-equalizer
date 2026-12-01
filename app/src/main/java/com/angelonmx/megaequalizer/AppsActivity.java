@@ -44,7 +44,7 @@ public class AppsActivity extends BaseActivity implements AppsAdapter.Listener {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_apps);
         repository = PresetRepository.get(this);
-        setupBackToolbar();
+        setupDrawerToolbar(R.id.nav_apps);
 
         RecyclerView list = findViewById(R.id.listApps);
         list.setLayoutManager(new LinearLayoutManager(this));

@@ -163,6 +163,8 @@ public abstract class BaseActivity extends AppCompatActivity {
                     target = new Intent(this, PresetListActivity.class);
                 } else if (id == R.id.nav_devices) {
                     target = new Intent(this, DevicesActivity.class);
+                } else if (id == R.id.nav_apps) {
+                    target = new Intent(this, AppsActivity.class);
                 } else if (id == R.id.nav_settings) {
                     target = new Intent(this, SettingsActivity.class);
                 } else if (id == R.id.nav_updates) {

@@ -87,7 +87,12 @@
             android:exported="false"
             android:label="@string/settings_title" />
 
-                <activity
+        <activity
+            android:name=".PermissionsActivity"
+            android:exported="false"
+            android:label="@string/permissions_title" />
+
+        <activity
             android:name=".UpdatesActivity"
             android:exported="false"
             android:label="@string/updates_title" />

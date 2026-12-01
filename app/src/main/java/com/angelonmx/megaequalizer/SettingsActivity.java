@@ -1,13 +1,10 @@
 package com.angelonmx.megaequalizer;
 
-import android.Manifest;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.Uri;
-import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -40,14 +37,12 @@ import java.nio.charset.StandardCharsets;
 public class SettingsActivity extends BaseActivity {
 
     private PresetRepository repository;
-    private TextView textAccessibilityStatus;
-    private TextView textNotificationStatus;
     private TextView textLastCheck;
     private TextView textUpdateStatus;
     private TextView textThemeSummary;
     private TextView textCoverageSummary;
+    private MaterialSwitch switchEqualizerEnabled;
     private MaterialSwitch switchAutoUpdate;
-    private MaterialButton buttonNotifications;
     private MaterialButton buttonInstallReady;
     private TextView textBandCount;
     private boolean binding;
@@ -65,18 +60,6 @@ public class SettingsActivity extends BaseActivity {
         }
     };
 
-    private final ActivityResultLauncher<String> notificationPermissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                refresh();
-                if (!granted) {
-                    Toast.makeText(
-                            this,
-                            R.string.notifications_permission_denied,
-                            Toast.LENGTH_LONG
-                    ).show();
-                }
-            });
-
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -84,14 +67,12 @@ public class SettingsActivity extends BaseActivity {
         repository = PresetRepository.get(this);
         setupDrawerToolbar(R.id.nav_settings);
 
-        textAccessibilityStatus = findViewById(R.id.textAccessibilityStatus);
-        textNotificationStatus = findViewById(R.id.textNotificationStatus);
         textLastCheck = findViewById(R.id.textLastCheck);
         textUpdateStatus = findViewById(R.id.textUpdateStatus);
         textThemeSummary = findViewById(R.id.textThemeSummary);
         textCoverageSummary = findViewById(R.id.textCoverageSummary);
+        switchEqualizerEnabled = findViewById(R.id.switchEqualizerEnabled);
         switchAutoUpdate = findViewById(R.id.switchAutoUpdate);
-        buttonNotifications = findViewById(R.id.buttonNotifications);
         buttonInstallReady = findViewById(R.id.buttonInstallReady);
         textBandCount = findViewById(R.id.textBandCount);
         createBackupLauncher = registerForActivityResult(
@@ -108,9 +89,19 @@ public class SettingsActivity extends BaseActivity {
                 repository.setAutoUpdateEnabled(checked);
             }
         });
-        findViewById(R.id.buttonAccessibility).setOnClickListener(view ->
-                AccessibilityUtils.openAccessibilitySettings(this));
-        buttonNotifications.setOnClickListener(view -> handleNotificationAction());
+        switchEqualizerEnabled.setOnCheckedChangeListener((button, checked) -> {
+            if (binding) {
+                return;
+            }
+            if (checked) {
+                repository.setEnabled(true);
+                EqualizerService.start(this);
+            } else {
+                EqualizerService.requestStop(this);
+            }
+        });
+        findViewById(R.id.buttonPermissions).setOnClickListener(view ->
+                startActivity(new Intent(this, PermissionsActivity.class)));
         findViewById(R.id.buttonCheckUpdates).setOnClickListener(view -> checkUpdates());
         buttonInstallReady.setOnClickListener(view ->
                 UpdateChecker.promptReadyUpdate(this));
@@ -122,9 +113,6 @@ public class SettingsActivity extends BaseActivity {
                 openBackupLauncher.launch(new String[]{"*/*"}));
         findViewById(R.id.buttonCoverage).setOnClickListener(view ->
                 startActivity(new Intent(this, TotalCoverageActivity.class)));
-        findViewById(R.id.buttonBattery).setOnClickListener(view ->
-                AccessibilityUtils.openBatterySettings(this));
-        findViewById(R.id.buttonStopService).setOnClickListener(view -> stopService());
         findViewById(R.id.buttonReset).setOnClickListener(view -> confirmReset());
         findViewById(R.id.buttonRepository).setOnClickListener(view ->
                 AccessibilityUtils.openUrl(this, BuildConfig.PROJECT_URL));
@@ -198,20 +186,8 @@ public class SettingsActivity extends BaseActivity {
         if (repository == null) {
             return;
         }
-        boolean accessibility = AccessibilityUtils.isServiceEnabled(this);
-        textAccessibilityStatus.setText(accessibility
-                ? R.string.accessibility_active
-                : R.string.accessibility_inactive);
-
-        boolean notifications = AccessibilityUtils.areNotificationsEnabled(this);
-        textNotificationStatus.setText(notifications
-                ? R.string.notifications_enabled
-                : R.string.notifications_disabled);
-        buttonNotifications.setText(notifications
-                ? R.string.open_notification_settings
-                : R.string.allow_notifications);
-
         binding = true;
+        switchEqualizerEnabled.setChecked(repository.isEnabled());
         switchAutoUpdate.setChecked(repository.isAutoUpdateEnabled());
         binding = false;
 
@@ -253,16 +229,6 @@ public class SettingsActivity extends BaseActivity {
             return getString(R.string.theme_dark);
         }
         return getString(R.string.theme_system);
-    }
-
-    private void handleNotificationAction() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
-            return;
-        }
-        AccessibilityUtils.openNotificationSettings(this);
     }
 
     private void checkUpdates() {
@@ -434,12 +400,6 @@ public class SettingsActivity extends BaseActivity {
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
         announce(message);
-    }
-
-    private void stopService() {
-        EqualizerService.requestStop(this);
-        EqualizerService.requestRefresh(this);
-        Toast.makeText(this, R.string.service_stopped, Toast.LENGTH_SHORT).show();
     }
 
     private void confirmReset() {

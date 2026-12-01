@@ -2,6 +2,16 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0.5 - 2026-12-01
+
+### Dispositivos y permisos
+
+- Inicio simplificado: estado del servicio y salidas conectadas con sus presets asignados.
+- Asignaciones de dispositivos organizadas en grupos para salidas conectadas, tipos generales, Bluetooth y dispositivos recordados.
+- Nueva pantalla de Permisos con estados y accesos a los ajustes de accesibilidad, notificaciones, Bluetooth, batería e instalación de actualizaciones.
+- Solicitud inicial de los permisos runtime de notificaciones y Bluetooth, con opciones para volver a concederlos desde Permisos.
+- Las instalaciones nuevas activan la ecualización de forma predeterminada; se conserva el estado guardado de las instalaciones existentes.
+
 ## 2.0.4 - 2026-12-01
 
 ### Audio, presets y accesibilidad
