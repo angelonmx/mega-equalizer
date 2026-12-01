@@ -2,6 +2,26 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0.4 - 2026-12-01
+
+### Audio, presets y accesibilidad
+
+- Drawer de navegación y pantalla de inicio con estado, salidas, presets asignados y versión.
+- Previsualización temporal de presets, edición por secciones y selección de 3 a 32 bandas.
+- Formatos `.pbmeq`, `.bpbmeq` y respaldo completo `.stnmeq`; añadir compartir y copiar presets.
+- Ajustes agrupados, restauración completa y mejor información accesible de actualizaciones.
+- Se mantiene la compatibilidad de importación con los contenedores JSON anteriores.
+
+## 2.0.3 - 2026-11-29
+
+### Mantenimiento y estabilidad
+
+- Versión y metadatos de compilación alineados con `versionCode` 2003.
+- Resolución de conflictos y consolidación de presets de 20 bandas, con migración automática desde presets de 10 bandas.
+- Corrección de asignaciones para varias salidas activas, evitando aplicar dos veces la ecualización.
+- Compatibilidad de importación y exportación con `.ppq` y JSON, además de gestión múltiple de presets.
+- APK firmados para ARM64, ARMv7 y universal.
+
 ## 2.0.1 - 2026-11-29
 
 ### Ecualizador de 20 bandas

@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * Reads and writes the {@code .ppq} preset exchange format.
+ * Reads and writes the preset exchange format used by Mega Equalizer.
  *
  * <p>The exported container has this shape:</p>
  * <pre>
@@ -47,7 +47,8 @@ public final class PpqFormat {
     public static final String FORMAT = "ppq";
     public static final int VERSION = 1;
     public static final String MIME_TYPE = "application/json";
-    public static final String EXTENSION = ".ppq";
+    public static final String EXTENSION = ".pbmeq";
+    public static final String BUNDLE_EXTENSION = ".bpbmeq";
 
     private static final int MAX_PRESETS = 1000;
 
@@ -64,7 +65,7 @@ public final class PpqFormat {
         }
     }
 
-    /** Serializes the given presets as a complete {@code .ppq} document. */
+    /** Serializes a preset container for {@code .pbmeq} or {@code .bpbmeq} files. */
     public static String export(List<Preset> presets) throws JSONException {
         JSONObject root = new JSONObject();
         root.put("format", FORMAT);
@@ -82,27 +83,29 @@ public final class PpqFormat {
         return root.toString(2);
     }
 
-    /** Serializes one preset using the {@code .ppq} preset schema. */
+    /** Serializes one preset, retaining its selected band count and effects state. */
     public static JSONObject toJson(Preset preset) throws JSONException {
         JSONObject object = new JSONObject();
         object.put("id", preset.id == null ? "" : preset.id);
         object.put("name", preset.name == null ? "" : preset.name);
         object.put("preamp_db", roundOneDecimal(preset.preamp));
         JSONArray bands = new JSONArray();
-        for (int i = 0; i < Preset.BAND_COUNT; i++) {
+        float[] frequencies = Preset.getFrequencies(preset.gains.length);
+        for (int i = 0; i < preset.gains.length; i++) {
             JSONObject band = new JSONObject();
-            band.put("freq_hz", Math.round(Preset.FREQUENCIES[i]));
+            band.put("freq_hz", Math.round(frequencies[i]));
             band.put("gain_db", roundOneDecimal(preset.gains[i]));
             bands.put(band);
         }
         object.put("bands", bands);
+        object.put("effectsEnabled", preset.effectsEnabled);
         return object;
     }
 
     /**
      * Parses a container, an individual preset object or an array of preset
      * objects. All presets are validated and converted to the current
-     * twenty-band model.
+     * currently configured band count.
      */
     public static List<Preset> parse(Context context, String raw) throws PpqException {
         if (TextUtils.isEmpty(raw) || raw.trim().isEmpty()) {
@@ -224,7 +227,9 @@ public final class PpqFormat {
         if (valid == 0) {
             throw new PpqException(context.getString(R.string.ppq_error_preset_bands, name));
         }
-        return Preset.fromBands(id, name, frequencies, values, (float) preamp);
+        Preset preset = Preset.fromBands(id, name, frequencies, values, (float) preamp);
+        preset.effectsEnabled = object.optBoolean("effectsEnabled", true);
+        return preset;
     }
 
     private static String utcNow() {

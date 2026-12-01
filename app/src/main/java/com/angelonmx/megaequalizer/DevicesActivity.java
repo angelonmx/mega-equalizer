@@ -80,7 +80,7 @@ public class DevicesActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_devices);
         repository = PresetRepository.get(this);
-        setupBackToolbar();
+        setupDrawerToolbar(R.id.nav_devices);
 
         containerOutputs = findViewById(R.id.containerOutputs);
         containerCategories = findViewById(R.id.containerCategories);

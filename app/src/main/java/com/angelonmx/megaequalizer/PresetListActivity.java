@@ -1,6 +1,9 @@
 package com.angelonmx.megaequalizer;
 
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -8,6 +11,7 @@ import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
@@ -51,6 +55,7 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     private static final int MENU_SHARE = 6;
     private static final int MENU_DELETE = 7;
     private static final int MENU_CANCEL_SELECTION = 8;
+    private static final int MENU_EXPORT_ALL = 9;
 
     private static final int MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
@@ -58,6 +63,7 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     private PresetAdapter adapter;
     private RecyclerView list;
     private View emptyState;
+    private View selectionBar;
     private MaterialToolbar toolbar;
     private boolean selectionMode;
     private List<Preset> pendingExport;
@@ -71,16 +77,20 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
         setContentView(R.layout.activity_preset_list);
         repository = PresetRepository.get(this);
 
-        toolbar = setupBackToolbar();
+        toolbar = setupDrawerToolbar(R.id.nav_presets);
         toolbar.setOnMenuItemClickListener(this::onMenuItemClick);
 
         list = findViewById(R.id.listPresets);
         emptyState = findViewById(R.id.emptyState);
+        selectionBar = findViewById(R.id.bottomSelectionBar);
         adapter = new PresetAdapter(this, this);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
 
         findViewById(R.id.buttonCreateFirst).setOnClickListener(view -> createPreset());
+        findViewById(R.id.buttonBottomExport).setOnClickListener(view -> exportSelected());
+        findViewById(R.id.buttonBottomDelete).setOnClickListener(view -> deleteSelected());
+        findViewById(R.id.buttonBottomCancel).setOnClickListener(view -> setSelectionMode(false));
 
         createDocumentLauncher = registerForActivityResult(
                 new ActivityResultContracts.CreateDocument(PpqFormat.MIME_TYPE),
@@ -151,20 +161,21 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
         PopupMenu popup = new PopupMenu(this, anchor);
         Menu menu = popup.getMenu();
         menu.add(0, MENU_IMPORT, 0, R.string.import_presets_file);
+        menu.add(0, MENU_EXPORT_ALL, 1, R.string.export_all_presets);
         if (!selectionMode) {
-            menu.add(0, MENU_SELECT, 1, R.string.select_presets);
+            menu.add(0, MENU_SELECT, 2, R.string.select_presets);
         } else {
-            menu.add(0, MENU_SELECT_ALL, 1, R.string.select_all_presets);
-            menu.add(0, MENU_CLEAR_SELECTION, 2, R.string.deselect_all_presets);
-            menu.add(0, MENU_EXPORT, 3, R.string.export_selected_presets);
-            menu.add(0, MENU_SHARE, 4, R.string.share_selected_presets);
-            menu.add(0, MENU_DELETE, 5, R.string.delete_selected_presets);
-            menu.add(0, MENU_CANCEL_SELECTION, 6, R.string.cancel_selection);
+            menu.add(0, MENU_SELECT_ALL, 2, R.string.select_all_presets);
+            menu.add(0, MENU_CLEAR_SELECTION, 3, R.string.deselect_all_presets);
+            menu.add(0, MENU_CANCEL_SELECTION, 4, R.string.cancel_selection);
         }
         popup.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case MENU_IMPORT:
                     importFile();
+                    return true;
+                case MENU_EXPORT_ALL:
+                    promptExportAll();
                     return true;
                 case MENU_SELECT:
                     setSelectionMode(true);
@@ -199,6 +210,7 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     private void setSelectionMode(boolean enabled) {
         selectionMode = enabled;
         adapter.setSelectionMode(enabled);
+        selectionBar.setVisibility(enabled ? View.VISIBLE : View.GONE);
         updateSelectionSubtitle(adapter.getSelectedCount());
     }
 
@@ -223,7 +235,36 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     }
 
     private void createPreset() {
-        startActivity(new Intent(this, PresetEditorActivity.class));
+        EditText nameInput = new EditText(this);
+        nameInput.setSingleLine(true);
+        nameInput.setHint(R.string.preset_name_hint);
+        int padding = getResources().getDimensionPixelSize(R.dimen.space_m);
+        nameInput.setPadding(padding, padding, padding, padding);
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.create_preset_dialog_title)
+                .setMessage(R.string.create_preset_name_prompt)
+                .setView(nameInput)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.create_preset_continue, null);
+        androidx.appcompat.app.AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    String name = nameInput.getText() == null
+                            ? ""
+                            : nameInput.getText().toString().trim();
+                    if (TextUtils.isEmpty(name)) {
+                        nameInput.setError(getString(R.string.preset_name_required));
+                        return;
+                    }
+                    if (repository.isNameTaken(name, null)) {
+                        nameInput.setError(getString(R.string.preset_name_duplicate));
+                        return;
+                    }
+                    dialog.dismiss();
+                    startActivity(new Intent(this, PresetEditorActivity.class)
+                            .putExtra(PresetEditorActivity.EXTRA_INITIAL_NAME, name));
+                }));
+        dialog.show();
     }
 
     private void importFile() {
@@ -310,7 +351,7 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
             return;
         }
         pendingExport = new ArrayList<>(selected);
-        createDocumentLauncher.launch(fileName());
+        createDocumentLauncher.launch(fileNameFor(selected));
     }
 
     private void writeExport(Uri uri, List<Preset> presets) {
@@ -338,13 +379,17 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
             Toast.makeText(this, R.string.no_presets_selected, Toast.LENGTH_SHORT).show();
             return;
         }
+        sharePresets(selected, fileNameFor(selected));
+    }
+
+    private void sharePresets(List<Preset> presets, String sharedFileName) {
         try {
             File directory = new File(getCacheDir(), "exports");
             if (!directory.exists() && !directory.mkdirs()) {
                 throw new IOException("No se pudo crear la carpeta de exportación");
             }
-            File file = new File(directory, fileName());
-            String json = PpqFormat.export(selected);
+            File file = new File(directory, sharedFileName);
+            String json = PpqFormat.export(presets);
             try (FileOutputStream output = new FileOutputStream(file)) {
                 output.write(json.getBytes(StandardCharsets.UTF_8));
             }
@@ -358,13 +403,29 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
                     .putExtra(Intent.EXTRA_STREAM, uri)
                     .putExtra(
                             Intent.EXTRA_SUBJECT,
-                            getString(R.string.share_presets_subject_format, selected.size())
+                            getString(R.string.share_presets_subject_format, presets.size())
                     )
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(send, getString(R.string.share_presets_title)));
-            announce(getString(R.string.share_presets_started_format, selected.size()));
+            announce(getString(R.string.share_presets_started_format, presets.size()));
         } catch (ActivityNotFoundException error) {
             showError(R.string.export_error_title, getString(R.string.share_error_message));
+        } catch (Exception error) {
+            showError(R.string.export_error_title, getString(R.string.export_error_message));
+        }
+    }
+
+    private void copyPreset(Preset preset) {
+        try {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) {
+                throw new IllegalStateException("Portapapeles no disponible");
+            }
+            String data = PpqFormat.export(java.util.Collections.singletonList(preset));
+            clipboard.setPrimaryClip(ClipData.newPlainText(preset.name, data));
+            String message = getString(R.string.preset_copied_clipboard, preset.name);
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+            announce(message);
         } catch (Exception error) {
             showError(R.string.export_error_title, getString(R.string.export_error_message));
         }
@@ -400,7 +461,50 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     private String fileName() {
         String timestamp = new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US)
                 .format(new Date());
-        return "mega-equalizer-" + timestamp + PpqFormat.EXTENSION;
+        return "mega-equalizer-" + timestamp + PpqFormat.BUNDLE_EXTENSION;
+    }
+
+    private String fileNameFor(List<Preset> presets) {
+        if (presets != null && presets.size() == 1) {
+            return safeFileBaseName(presets.get(0).name) + PpqFormat.EXTENSION;
+        }
+        return fileName();
+    }
+
+    private String safeFileBaseName(String value) {
+        String base = value == null ? "" : value.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
+        return TextUtils.isEmpty(base) ? getString(R.string.app_name) : base;
+    }
+
+    private void promptExportAll() {
+        List<Preset> presets = repository.getPresets();
+        if (presets.isEmpty()) {
+            Toast.makeText(this, R.string.ppq_error_no_presets, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        EditText nameInput = new EditText(this);
+        nameInput.setSingleLine(true);
+        nameInput.setHint(R.string.export_all_filename_hint);
+        nameInput.setText("mega-equalizer");
+        nameInput.setSelectAllOnFocus(true);
+        int padding = getResources().getDimensionPixelSize(R.dimen.space_m);
+        nameInput.setPadding(padding, padding, padding, padding);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.export_all_filename_title)
+                .setView(nameInput)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.export_all_presets, (dialog, which) -> {
+                    String base = nameInput.getText() == null
+                            ? ""
+                            : nameInput.getText().toString().trim();
+                    if (TextUtils.isEmpty(base)) {
+                        showError(R.string.export_error_title,
+                                getString(R.string.export_all_filename_empty));
+                        return;
+                    }
+                    sharePresets(presets, safeFileBaseName(base) + PpqFormat.BUNDLE_EXTENSION);
+                })
+                .show();
     }
 
     private void showError(int titleRes, String message) {
@@ -430,7 +534,9 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
         }
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add(0, 1, 0, R.string.duplicate);
-        popup.getMenu().add(0, 2, 1, R.string.delete);
+        popup.getMenu().add(0, 3, 1, R.string.copy_to_clipboard);
+        popup.getMenu().add(0, 4, 2, R.string.share_preset);
+        popup.getMenu().add(0, 2, 3, R.string.delete);
         popup.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) {
                 Preset copy = repository.duplicatePreset(preset);
@@ -443,6 +549,17 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
             }
             if (item.getItemId() == 2) {
                 confirmDelete(preset);
+                return true;
+            }
+            if (item.getItemId() == 3) {
+                copyPreset(preset);
+                return true;
+            }
+            if (item.getItemId() == 4) {
+                sharePresets(
+                        java.util.Collections.singletonList(preset),
+                        fileNameFor(java.util.Collections.singletonList(preset))
+                );
                 return true;
             }
             return false;

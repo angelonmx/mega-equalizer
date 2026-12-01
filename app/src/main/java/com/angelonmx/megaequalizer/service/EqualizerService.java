@@ -36,6 +36,8 @@ import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.util.AccessibilityUtils;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -50,9 +52,12 @@ public class EqualizerService extends Service {
     public static final String ACTION_STOP = "com.angelonmx.megaequalizer.action.STOP";
     public static final String ACTION_DISABLE = "com.angelonmx.megaequalizer.action.DISABLE";
     public static final String ACTION_REFRESH = "com.angelonmx.megaequalizer.action.REFRESH";
+    public static final String ACTION_PREVIEW = "com.angelonmx.megaequalizer.action.PREVIEW";
+    public static final String ACTION_PREVIEW_STOP = "com.angelonmx.megaequalizer.action.PREVIEW_STOP";
     public static final String ACTION_EFFECT_SESSION = "com.angelonmx.megaequalizer.action.EFFECT_SESSION";
     public static final String ACTION_STATE_CHANGED = "com.angelonmx.megaequalizer.action.STATE_CHANGED";
     public static final String EXTRA_SESSION_OPEN = "com.angelonmx.megaequalizer.extra.SESSION_OPEN";
+    public static final String EXTRA_PREVIEW_JSON = "com.angelonmx.megaequalizer.extra.PREVIEW_JSON";
 
     private static final String CHANNEL_ID = "mega_equalizer_status";
     private static final int NOTIFICATION_ID = 1001;
@@ -69,8 +74,9 @@ public class EqualizerService extends Service {
             if (destroyed) {
                 return;
             }
+
             try {
-                if (repository.isEnabled()) {
+                if (repository.isEnabled() || previewPreset != null) {
                     boolean changed = engine.ensureApplied();
                     if (changed) {
                         AudioRoute route = AudioRouteManager.getCurrentRoute(EqualizerService.this);
@@ -94,6 +100,7 @@ public class EqualizerService extends Service {
     private PresetRepository repository;
     private EqualizerEngine engine;
     private CoverageController coverageController;
+    private Preset previewPreset;
     private AudioManager audioManager;
     private boolean foregroundStarted;
     private boolean destroyed;
@@ -172,6 +179,47 @@ public class EqualizerService extends Service {
         }
     }
 
+    public static void previewPreset(Context context, Preset preset) {
+        if (preset == null) {
+            return;
+        }
+        EqualizerService service = instance;
+        if (service != null) {
+            service.previewPreset = preset.copy();
+            service.scheduleEvaluate();
+            return;
+        }
+        try {
+            Intent intent = new Intent(context, EqualizerService.class)
+                    .setAction(ACTION_PREVIEW)
+                    .putExtra(EXTRA_PREVIEW_JSON, preset.toJson().toString());
+            ContextCompat.startForegroundService(context, intent);
+        } catch (Exception error) {
+            Log.w(TAG, "No se pudo iniciar la vista previa del preset", error);
+        }
+    }
+
+    public static void clearPreview(Context context) {
+        EqualizerService service = instance;
+        if (service != null) {
+            service.previewPreset = null;
+            if (service.repository.isEnabled()) {
+                service.scheduleEvaluate();
+            } else {
+                service.shutdown();
+            }
+            return;
+        }
+        try {
+            ContextCompat.startForegroundService(
+                    context,
+                    new Intent(context, EqualizerService.class).setAction(ACTION_PREVIEW_STOP)
+            );
+        } catch (RuntimeException error) {
+            Log.w(TAG, "No se pudo detener la vista previa del preset", error);
+        }
+    }
+
     public static void requestStop(Context context) {
         PresetRepository.get(context).setEnabled(false);
         EqualizerService service = instance;
@@ -222,6 +270,28 @@ public class EqualizerService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? ACTION_REFRESH : intent.getAction();
+        if (ACTION_PREVIEW_STOP.equals(action)) {
+            previewPreset = null;
+            if (repository.isEnabled()) {
+                evaluateAndApply();
+                scheduleHealthCheck();
+            } else {
+                shutdown();
+            }
+            return START_NOT_STICKY;
+        }
+        if (ACTION_PREVIEW.equals(action) && intent != null) {
+            String json = intent.getStringExtra(EXTRA_PREVIEW_JSON);
+            try {
+                repository.getBandCount();
+                previewPreset = json == null
+                        ? null
+                        : Preset.fromJson(new JSONObject(json));
+            } catch (Exception error) {
+                Log.w(TAG, "No se pudo leer el preset de vista previa", error);
+                previewPreset = null;
+            }
+        }
         if (ACTION_STOP.equals(action) || ACTION_DISABLE.equals(action)) {
             repository.setEnabled(false);
             shutdown();
@@ -230,7 +300,7 @@ public class EqualizerService extends Service {
         if (ACTION_START.equals(action)) {
             repository.setEnabled(true);
         }
-        if (!repository.isEnabled()) {
+        if (!repository.isEnabled() && previewPreset == null) {
             shutdown();
             return START_NOT_STICKY;
         }
@@ -314,7 +384,9 @@ public class EqualizerService extends Service {
                 return;
             }
             AudioRoute route = AudioRouteManager.getCurrentRoute(this);
-            Preset preset = repository.resolvePresetForPackage(packageName, route);
+            Preset preset = previewPreset != null
+                    ? previewPreset
+                    : repository.resolvePresetForPackage(packageName, route);
             engine.applyToSession(sessionId, preset, route);
         } else {
             sessionPackages.remove(sessionId);
@@ -336,13 +408,15 @@ public class EqualizerService extends Service {
             return;
         }
         AudioRoute route = AudioRouteManager.getCurrentRoute(this);
-        Preset preset = repository.resolvePresetForPackage(packageName, route);
+        Preset preset = previewPreset != null
+                ? previewPreset
+                : repository.resolvePresetForPackage(packageName, route);
         engine.applyToSession(sessionId, preset, route);
     }
 
     private void evaluateAndApply() {
-        if (destroyed || !repository.isEnabled()) {
-            if (!repository.isEnabled()) {
+        if (destroyed || (!repository.isEnabled() && previewPreset == null)) {
+            if (!repository.isEnabled() && previewPreset == null) {
                 shutdown();
             }
             return;
@@ -367,12 +441,16 @@ public class EqualizerService extends Service {
         // salidas por igual. En ese caso se desactiva el global y se confía
         // en efectos por sesión (CoverageController y AudioEffectSessionReceiver).
         AudioRoute primaryRoute = allRoutes.get(0);
-        Preset primaryPreset = repository.resolvePreset(primaryRoute, foregroundPackage, perApp);
+        Preset primaryPreset = previewPreset != null
+                ? previewPreset
+                : repository.resolvePreset(primaryRoute, foregroundPackage, perApp);
 
         boolean multiOutputDifferentPresets = false;
         if (allRoutes.size() > 1) {
             for (int i = 1; i < allRoutes.size(); i++) {
-                Preset other = repository.resolvePreset(allRoutes.get(i), foregroundPackage, perApp);
+                Preset other = previewPreset != null
+                        ? previewPreset
+                        : repository.resolvePreset(allRoutes.get(i), foregroundPackage, perApp);
                 if (!presetsEqual(primaryPreset, other)) {
                     multiOutputDifferentPresets = true;
                     break;
@@ -436,7 +514,9 @@ public class EqualizerService extends Service {
         }
         AudioRoute primaryRoute = allRoutes.isEmpty() ? null : allRoutes.get(0);
         for (Map.Entry<Integer, String> entry : new HashMap<>(sessionPackages).entrySet()) {
-            Preset appPreset = repository.resolvePresetForPackage(entry.getValue(), primaryRoute);
+            Preset appPreset = previewPreset != null
+                    ? previewPreset
+                    : repository.resolvePresetForPackage(entry.getValue(), primaryRoute);
             engine.applyToSession(entry.getKey(), appPreset, primaryRoute);
         }
     }
@@ -455,6 +535,7 @@ public class EqualizerService extends Service {
     }
 
     private void shutdown() {
+        previewPreset = null;
         handler.removeCallbacks(healthRunnable);
         if (coverageController != null) {
             coverageController.stop();

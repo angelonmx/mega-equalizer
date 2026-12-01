@@ -55,6 +55,7 @@ public final class UpdateChecker {
     public static final String KEY_FILE = "file";
     public static final String KEY_VERSION = "version";
     public static final String KEY_VERSION_CODE = "version_code";
+    public static final String KEY_ABI = "abi";
     public static final String KEY_SHA = "sha256";
     public static final String KEY_NOTES = "notes";
     public static final String KEY_READY_FILE = "ready_file";
@@ -292,11 +293,11 @@ public final class UpdateChecker {
         builder.show();
     }
 
-    public static void download(Activity activity, UpdateInfo update) {
+    public static boolean download(Activity activity, UpdateInfo update) {
         UpdateInfo.Asset asset = selectAsset(update);
         if (asset == null || TextUtils.isEmpty(asset.url)) {
             Toast.makeText(activity, R.string.update_asset_missing, Toast.LENGTH_LONG).show();
-            return;
+            return false;
         }
         String fileName = sanitizeFileName(asset.name);
         if (TextUtils.isEmpty(fileName)) {
@@ -310,7 +311,7 @@ public final class UpdateChecker {
                     (DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE);
             if (manager == null) {
                 Toast.makeText(activity, R.string.update_download_failed, Toast.LENGTH_LONG).show();
-                return;
+                return false;
             }
             File target = downloadedFile(activity, fileName);
             if (target.isFile()) {
@@ -346,7 +347,7 @@ public final class UpdateChecker {
             }
             if (downloadId < 0) {
                 Toast.makeText(activity, R.string.update_download_failed, Toast.LENGTH_LONG).show();
-                return;
+                return false;
             }
             SharedPreferences preferences = pending(activity);
             preferences.edit()
@@ -354,6 +355,7 @@ public final class UpdateChecker {
                     .putString(KEY_FILE, fileName)
                     .putString(KEY_VERSION, update.versionName)
                     .putInt(KEY_VERSION_CODE, update.versionCode)
+                    .putString(KEY_ABI, selectedAbi(update))
                     .putString(KEY_SHA, asset.sha256 == null ? "" : asset.sha256)
                     .putString(KEY_NOTES, plainNotes(update.notes))
                     .remove(KEY_READY_FILE)
@@ -372,9 +374,11 @@ public final class UpdateChecker {
                 Log.w(TAG, "No se pudo iniciar el progreso accesible de la descarga", serviceError);
             }
             Toast.makeText(activity, R.string.update_download_started, Toast.LENGTH_LONG).show();
+            return true;
         } catch (Exception error) {
             Log.e(TAG, "No se pudo iniciar la descarga", error);
             Toast.makeText(activity, R.string.update_download_failed, Toast.LENGTH_LONG).show();
+            return false;
         }
     }
 

@@ -1,6 +1,6 @@
-Novedades de Mega Equalizer 2.0.3
+Novedades de Mega Equalizer 2.0.4
 
-• Versión 2.0.3 (código 2003) lista para compilación y publicación.
-• Corrección de conflictos de fusión y consolidación de presets de 20 bandas (−12 dB a +12 dB en pasos de 0,5 dB).
-• Mejora en la comprobación de presets entre múltiples salidas de audio conectadas.
-• Conserva importación/exportación .ppq, portapapeles, selección múltiple y cobertura total.
+• Versión 2.0.4 (código 2004) con navegación renovada y estado de salidas de audio.
+• Presets editables de 3 a 32 bandas, asignación por dispositivo y previsualización en tiempo real.
+• Exportación e importación de presets, paquetes y respaldos completos.
+• Mejoras de accesibilidad y seguimiento de progreso en actualizaciones.

@@ -39,6 +39,7 @@ public final class EqualizerEngine {
     private final Map<Integer, SessionEffect> sessions = new HashMap<>();
 
     private DynamicsProcessing globalDynamics;
+    private int dynamicsBandCount;
     private Equalizer globalEqualizer;
     private int equalizerBandCount;
     private DeviceCategory globalCategory;
@@ -83,7 +84,8 @@ public final class EqualizerEngine {
 
         DeviceCategory category = route == null ? DeviceCategory.OTHER : route.category;
         boolean globalExists = globalDynamics != null || globalEqualizer != null;
-        if (globalExists && globalCategory != category) {
+        if (globalExists && (globalCategory != category
+                || (globalDynamics != null && dynamicsBandCount != preset.gains.length))) {
             releaseGlobal();
             globalExists = false;
         }
@@ -272,10 +274,14 @@ public final class EqualizerEngine {
                 DynamicsProcessing processor = createDynamics(0, currentPreset);
                 if (processor != null) {
                     globalDynamics = processor;
+                    dynamicsBandCount = currentPreset.gains.length;
                     attachControlListener(processor);
                     globalCategory = category;
                     failedCategory = null;
-                    engineLabel = context.getString(com.angelonmx.megaequalizer.R.string.engine_dynamics);
+                    engineLabel = context.getString(
+                            com.angelonmx.megaequalizer.R.string.engine_dynamics_format,
+                            currentPreset.gains.length
+                    );
                     lastError = "";
                     return;
                 }
@@ -346,15 +352,18 @@ public final class EqualizerEngine {
         }
         if (globalDynamics != null) {
             try {
-                for (int i = 0; i < Preset.BAND_COUNT; i++) {
+                float[] frequencies = Preset.getFrequencies(preset.gains.length);
+                for (int i = 0; i < preset.gains.length; i++) {
                     DynamicsProcessing.EqBand band = new DynamicsProcessing.EqBand(
                             true,
-                            Preset.FREQUENCIES[i],
-                            preset.gains[i]
+                            frequencies[i],
+                            preset.effectsEnabled ? preset.gains[i] : 0f
                     );
                     globalDynamics.setPostEqBandAllChannelsTo(i, band);
                 }
-                globalDynamics.setInputGainAllChannelsTo(preset.preamp);
+                globalDynamics.setInputGainAllChannelsTo(
+                        preset.effectsEnabled ? preset.preamp : 0f
+                );
                 globalDynamics.setEnabled(true);
                 lastError = "";
                 return true;
@@ -381,15 +390,24 @@ public final class EqualizerEngine {
                 false,
                 0,
                 true,
-                Preset.BAND_COUNT,
+                preset.gains.length,
                 true
         );
-        DynamicsProcessing.Eq eq = new DynamicsProcessing.Eq(true, true, Preset.BAND_COUNT);
-        for (int i = 0; i < Preset.BAND_COUNT; i++) {
-            eq.setBand(i, new DynamicsProcessing.EqBand(true, Preset.FREQUENCIES[i], preset.gains[i]));
+        float[] frequencies = Preset.getFrequencies(preset.gains.length);
+        DynamicsProcessing.Eq eq = new DynamicsProcessing.Eq(
+                true,
+                true,
+                preset.gains.length
+        );
+        for (int i = 0; i < preset.gains.length; i++) {
+            eq.setBand(i, new DynamicsProcessing.EqBand(
+                    true,
+                    frequencies[i],
+                    preset.effectsEnabled ? preset.gains[i] : 0f
+            ));
         }
         builder.setPostEqAllChannelsTo(eq);
-        builder.setInputGainAllChannelsTo(preset.preamp);
+        builder.setInputGainAllChannelsTo(preset.effectsEnabled ? preset.preamp : 0f);
         builder.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(
                 true,
                 true,
@@ -429,7 +447,9 @@ public final class EqualizerEngine {
             short max = range != null && range.length >= 2 ? range[1] : 1500;
             for (short band = 0; band < bandCount; band++) {
                 int centerHz = equalizer.getCenterFreq(band) / 1000;
-                float gain = preset.gainAtFrequency(centerHz) + preset.preamp;
+                float gain = preset.effectsEnabled
+                        ? preset.gainAtFrequency(centerHz) + preset.preamp
+                        : 0f;
                 short millibels = (short) Math.round(gain * 100f);
                 millibels = (short) Math.max(min, Math.min(max, millibels));
                 equalizer.setBandLevel(band, millibels);
@@ -474,6 +494,7 @@ public final class EqualizerEngine {
             globalEqualizer = null;
         }
         globalCategory = null;
+        dynamicsBandCount = 0;
         equalizerBandCount = 0;
         controlLost = false;
     }
@@ -509,13 +530,20 @@ public final class EqualizerEngine {
         boolean update(Preset preset) {
             if (dynamics != null) {
                 try {
-                    for (int i = 0; i < Preset.BAND_COUNT; i++) {
+                    float[] frequencies = Preset.getFrequencies(preset.gains.length);
+                    for (int i = 0; i < preset.gains.length; i++) {
                         dynamics.setPostEqBandAllChannelsTo(
                                 i,
-                                new DynamicsProcessing.EqBand(true, Preset.FREQUENCIES[i], preset.gains[i])
+                                new DynamicsProcessing.EqBand(
+                                        true,
+                                        frequencies[i],
+                                        preset.effectsEnabled ? preset.gains[i] : 0f
+                                )
                         );
                     }
-                    dynamics.setInputGainAllChannelsTo(preset.preamp);
+                    dynamics.setInputGainAllChannelsTo(
+                            preset.effectsEnabled ? preset.preamp : 0f
+                    );
                     dynamics.setEnabled(true);
                     return true;
                 } catch (Throwable error) {
