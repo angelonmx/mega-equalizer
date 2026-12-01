@@ -143,7 +143,8 @@ public class GainSeekBar extends AppCompatSeekBar {
             changeGainBy(-STEP_DB);
             return true;
         }
-        if (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N
+                && action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()
                 && arguments != null) {
             float value = arguments.getFloat(
                     AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,

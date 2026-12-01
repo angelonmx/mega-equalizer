@@ -34,7 +34,7 @@ Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por a
 
 ## Requisitos
 
-- Android 8.1 (API 27) o superior.
+- Android 5.0 (API 21) o superior. En Android 5.0–6.0 la detección de salidas se basa en las API heredadas del sistema y puede no distinguir todas las rutas simultáneas; Android 6.0+ notifica cambios de dispositivos y Android 9+ usa `DynamicsProcessing`.
 - La **Cobertura total** por ADB necesita Android 11 o superior para el emparejamiento inalámbrico. En Android 8.1–10 se puede usar root o un puerto 5555 ya autorizado.
 - Para instalar actualizaciones descargadas por la app, Android pedirá permitir la instalación de apps desconocidas para Mega Equalizer. La instalación siempre la confirma el usuario; no se puede instalar en silencio sin ser propietario del dispositivo.
 

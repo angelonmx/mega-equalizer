@@ -124,7 +124,10 @@ public class AppsActivity extends BaseActivity implements AppsAdapter.Listener {
             }
             List<AppsAdapter.AppEntry> loaded = new ArrayList<>(byPackage.values());
             Collator collator = Collator.getInstance(Locale.getDefault());
-            loaded.sort((left, right) -> collator.compare(left.label, right.label));
+            java.util.Collections.sort(
+                    loaded,
+                    (left, right) -> collator.compare(left.label, right.label)
+            );
             runOnUiThread(() -> {
                 if (destroyed || isFinishing()) {
                     return;

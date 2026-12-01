@@ -3,6 +3,7 @@ package com.angelonmx.megaequalizer.coverage;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
 
 import androidx.annotation.NonNull;
@@ -49,6 +50,9 @@ public final class ShizukuBridge {
 
     /** True when the Shizuku service is running and its binder is reachable. */
     public static boolean isAvailable() {
+        if (Build.VERSION.SDK_INT < 24) {
+            return false;
+        }
         try {
             return Shizuku.pingBinder();
         } catch (Throwable error) {
@@ -58,7 +62,7 @@ public final class ShizukuBridge {
 
     /** True when Mega Equalizer is allowed to use the Shizuku API. */
     public static boolean hasPermission() {
-        if (!isAvailable()) {
+        if (Build.VERSION.SDK_INT < 24 || !isAvailable()) {
             return false;
         }
         try {
@@ -72,6 +76,9 @@ public final class ShizukuBridge {
     }
 
     public static boolean shouldShowRequestPermissionRationale() {
+        if (Build.VERSION.SDK_INT < 24) {
+            return false;
+        }
         try {
             return isAvailable() && !Shizuku.isPreV11()
                     && Shizuku.shouldShowRequestPermissionRationale();
@@ -81,6 +88,9 @@ public final class ShizukuBridge {
     }
 
     public static void requestPermission(int requestCode) {
+        if (Build.VERSION.SDK_INT < 24) {
+            return;
+        }
         Shizuku.requestPermission(requestCode);
     }
 

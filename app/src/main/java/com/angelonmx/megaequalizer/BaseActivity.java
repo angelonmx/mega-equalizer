@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -12,6 +11,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.GravityCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -121,7 +121,7 @@ public abstract class BaseActivity extends AppCompatActivity {
                 DrawerLayout.LayoutParams navParams = new DrawerLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
-                        Gravity.START
+                        GravityCompat.START
                 );
                 nav.setLayoutParams(navParams);
                 nav.inflateHeaderView(R.layout.nav_header);
@@ -141,17 +141,17 @@ public abstract class BaseActivity extends AppCompatActivity {
             toolbar.setNavigationIcon(R.drawable.ic_equalizer);
             toolbar.setNavigationContentDescription(R.string.nav_drawer_open);
             toolbar.setNavigationOnClickListener(v -> {
-                if (drawerLayout.isDrawerOpen(Gravity.START)) {
-                    drawerLayout.closeDrawer(Gravity.START);
+                if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
                     announce(getString(R.string.nav_drawer_close));
                 } else {
-                    drawerLayout.openDrawer(Gravity.START);
+                    drawerLayout.openDrawer(GravityCompat.START);
                     announce(getString(R.string.nav_drawer_open));
                 }
             });
             navigationView.setNavigationItemSelectedListener(item -> {
                 int id = item.getItemId();
-                drawerLayout.closeDrawer(Gravity.START);
+                drawerLayout.closeDrawer(GravityCompat.START);
                 if (id == activeNavId) {
                     return true;
                 }

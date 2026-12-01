@@ -204,7 +204,13 @@ public final class PresetRepository {
         }
         Set<String> targets = new HashSet<>(ids);
         List<Preset> presets = getPresets();
-        boolean changed = presets.removeIf(preset -> targets.contains(preset.id));
+        boolean changed = false;
+        for (int i = presets.size() - 1; i >= 0; i--) {
+            if (targets.contains(presets.get(i).id)) {
+                presets.remove(i);
+                changed = true;
+            }
+        }
         if (changed) {
             writePresets(presets);
         }

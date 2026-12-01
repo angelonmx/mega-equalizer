@@ -132,8 +132,10 @@ public class PermissionsActivity extends BaseActivity {
         setStatus(bluetoothRow, bluetooth);
         setStatus(batteryRow, battery);
         setStatus(installerRow, installer);
-        setStatus(audioRow, checkSelfPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS)
-                == PackageManager.PERMISSION_GRANTED);
+        setStatus(audioRow, ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.MODIFY_AUDIO_SETTINGS
+        ) == PackageManager.PERMISSION_GRANTED);
         setStatus(shizukuRow, R.string.permission_optional);
         bluetoothRow.setVisibility(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 ? View.VISIBLE : View.GONE);
@@ -178,7 +180,8 @@ public class PermissionsActivity extends BaseActivity {
     }
 
     private boolean permissionRequestBlocked(String permission, String preferenceKey) {
-        return PresetRepository.get(this).getPreferences().getBoolean(preferenceKey, false)
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                && PresetRepository.get(this).getPreferences().getBoolean(preferenceKey, false)
                 && !shouldShowRequestPermissionRationale(permission);
     }
 

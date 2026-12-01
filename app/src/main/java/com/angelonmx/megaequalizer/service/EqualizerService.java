@@ -12,8 +12,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
-import android.media.AudioDeviceCallback;
+import android.hardware.usb.UsbManager;
 import android.media.AudioManager;
 import android.media.audiofx.AudioEffect;
 import android.os.Build;
@@ -25,6 +26,7 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.annotation.RequiresApi;
 
 import com.angelonmx.megaequalizer.MainActivity;
 import com.angelonmx.megaequalizer.R;
@@ -39,10 +41,10 @@ import com.angelonmx.megaequalizer.util.AccessibilityUtils;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Foreground service that keeps the audio effects and device profiles alive. */
 public class EqualizerService extends Service {
@@ -66,7 +68,7 @@ public class EqualizerService extends Service {
     private static volatile EqualizerService instance;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Map<Integer, String> sessionPackages = new HashMap<>();
+    private final Map<Integer, String> sessionPackages = new ConcurrentHashMap<>();
     private final Runnable evaluateRunnable = this::evaluateAndApply;
     private final Runnable healthRunnable = new Runnable() {
         @Override
@@ -90,6 +92,7 @@ public class EqualizerService extends Service {
                         sendStateBroadcast();
                     }
                 }
+
             } catch (Throwable error) {
                 Log.w(TAG, "La comprobación periódica del motor falló", error);
             }
@@ -105,22 +108,12 @@ public class EqualizerService extends Service {
     private boolean foregroundStarted;
     private boolean destroyed;
 
-    private final AudioDeviceCallback deviceCallback = new AudioDeviceCallback() {
-        @Override
-        public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] addedDevices) {
-            scheduleEvaluate();
-        }
-
-        @Override
-        public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] removedDevices) {
-            scheduleEvaluate();
-        }
-    };
+    private Object audioDeviceCallback;
 
     private final BroadcastReceiver deviceReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            scheduleEvaluate();
+            handleAudioDevicesChanged();
         }
     };
 
@@ -132,6 +125,7 @@ public class EqualizerService extends Service {
                 if (key.equals(PresetRepository.KEY_ENABLED)
                         || key.equals(PresetRepository.KEY_PRESETS)
                         || key.equals(PresetRepository.KEY_ASSIGNMENTS)
+                        || key.equals(PresetRepository.KEY_BAND_COUNT)
                         || key.equals(PresetRepository.KEY_APP_OVERRIDES)
                         || key.equals(PresetRepository.KEY_PER_APP_ENABLED)
                         || key.equals(PresetRepository.KEY_FOREGROUND_PACKAGE)
@@ -247,13 +241,20 @@ public class EqualizerService extends Service {
         coverageController.start();
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         createNotificationChannel();
-        if (audioManager != null) {
-            audioManager.registerAudioDeviceCallback(deviceCallback, handler);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioManager != null) {
+            audioDeviceCallback = Api23AudioDeviceCallback.register(
+                    audioManager,
+                    handler,
+                    this::handleAudioDevicesChanged
+            );
         }
         IntentFilter deviceFilter = new IntentFilter();
         deviceFilter.addAction(AudioManager.ACTION_HEADSET_PLUG);
+        deviceFilter.addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         deviceFilter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
         deviceFilter.addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
+        deviceFilter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
+        deviceFilter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
         try {
             ContextCompat.registerReceiver(
                     this,
@@ -327,11 +328,13 @@ public class EqualizerService extends Service {
         boolean shouldRestart = repository != null && repository.isEnabled();
         destroyed = true;
         handler.removeCallbacksAndMessages(null);
-        if (audioManager != null) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                && audioManager != null && audioDeviceCallback != null) {
             try {
-                audioManager.unregisterAudioDeviceCallback(deviceCallback);
+                Api23AudioDeviceCallback.unregister(audioManager, audioDeviceCallback);
             } catch (RuntimeException ignored) {
             }
+            audioDeviceCallback = null;
         }
         try {
             unregisterReceiver(deviceReceiver);
@@ -368,7 +371,7 @@ public class EqualizerService extends Service {
             return;
         }
         int sessionId = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0);
-        if (sessionId <= 0) {
+        if (sessionId < 0) {
             return;
         }
         boolean open;
@@ -395,7 +398,7 @@ public class EqualizerService extends Service {
     }
 
     public void handleEffectSession(int sessionId, String packageName, boolean open) {
-        if (sessionId <= 0) {
+        if (sessionId < 0) {
             return;
         }
         if (!open) {
@@ -478,10 +481,14 @@ public class EqualizerService extends Service {
         repository.updateServiceStatus(true, primaryPreset, primaryRoute, engineLabel, error);
         Notification notification = buildNotification(null);
         if (foregroundStarted) {
-            try {
-                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification);
-            } catch (RuntimeException notificationError) {
-                Log.w(TAG, "No se pudo actualizar la notificación del servicio", notificationError);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                    || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED) {
+                try {
+                    NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification);
+                } catch (RuntimeException notificationError) {
+                    Log.w(TAG, "No se pudo actualizar la notificación del servicio", notificationError);
+                }
             }
         } else {
             startForegroundSafely(notification);
@@ -513,7 +520,8 @@ public class EqualizerService extends Service {
             return;
         }
         AudioRoute primaryRoute = allRoutes.isEmpty() ? null : allRoutes.get(0);
-        for (Map.Entry<Integer, String> entry : new HashMap<>(sessionPackages).entrySet()) {
+        for (Map.Entry<Integer, String> entry
+                : new ConcurrentHashMap<>(sessionPackages).entrySet()) {
             Preset appPreset = previewPreset != null
                     ? previewPreset
                     : repository.resolvePresetForPackage(entry.getValue(), primaryRoute);
@@ -527,6 +535,52 @@ public class EqualizerService extends Service {
         }
         handler.removeCallbacks(evaluateRunnable);
         handler.postDelayed(evaluateRunnable, 450L);
+    }
+
+    private void handleAudioDevicesChanged() {
+        if (engine != null) {
+            engine.releaseForRouteChange();
+        }
+        scheduleEvaluate();
+    }
+
+    private void stopForegroundCompat() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.M)
+    private static final class Api23AudioDeviceCallback
+            extends android.media.AudioDeviceCallback {
+
+        private final Runnable onChange;
+
+        private Api23AudioDeviceCallback(Runnable onChange) {
+            this.onChange = onChange;
+        }
+
+        static Object register(AudioManager manager, Handler handler, Runnable onChange) {
+            Api23AudioDeviceCallback callback = new Api23AudioDeviceCallback(onChange);
+            manager.registerAudioDeviceCallback(callback, handler);
+            return callback;
+        }
+
+        static void unregister(AudioManager manager, Object callback) {
+            manager.unregisterAudioDeviceCallback((Api23AudioDeviceCallback) callback);
+        }
+
+        @Override
+        public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] addedDevices) {
+            onChange.run();
+        }
+
+        @Override
+        public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] removedDevices) {
+            onChange.run();
+        }
     }
 
     private void scheduleHealthCheck() {
@@ -549,7 +603,7 @@ public class EqualizerService extends Service {
             repository.updateServiceStatus(false, null, null, "", "");
         }
         sendStateBroadcast();
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopForegroundCompat();
         foregroundStarted = false;
         stopSelf();
     }
@@ -567,7 +621,8 @@ public class EqualizerService extends Service {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return;
         }
-        NotificationManager manager = getSystemService(NotificationManager.class);
+        NotificationManager manager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) {
             return;
         }
