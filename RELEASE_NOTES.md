@@ -1,22 +1,23 @@
-# Mega Equalizer 2.0.6
+# Mega Equalizer 2.0.5
 
-Corrección del manejo de varias salidas de audio conectadas a la vez, para la versión `2.0.6` (`versionCode` `2006`).
+Mejoras de navegación, asignación de salidas y gestión de permisos para la versión `2.0.5` (`versionCode` `2005`).
 
-## Lo que se corrige
+## Lo más importante
 
-- **Salida principal arbitraria**: cuando había varios dispositivos conectados (por ejemplo, altavoz del teléfono y una bocina Bluetooth), la app elegía como salida principal el primer dispositivo que Android enumeraba, en un orden que podía cambiar. Si ese dispositivo no tenía preset asignado, la ecualización se apagaba por completo aunque la otra salida sí tuviera el suyo.
-- **Elección estable y con preset**: ahora la salida principal es siempre una salida con preset asignado cuando existe alguna; en caso de empate se usa el orden de prioridad habitual (cableado, USB, Bluetooth, altavoz).
-- **Una sola ruta de referencia**: las sesiones de audio nuevas y las ya activas usan la misma salida principal de la última evaluación, en vez de que cada parte del servicio calcule una ruta distinta.
-
-Cuando varias salidas tienen presets diferentes, el efecto global se sigue desactivando para no ecualizar dos veces, y cada sesión se ecualiza por separado. Para aplicar a cada sesión el preset exacto de la salida por la que suena, usa la **Cobertura total**, que identifica el dispositivo de cada sesión.
+- **Edición y motor multibanda**: presets configurables de 3 a 32 bandas, previsualización temporal en tiempo real y asignación por salida.
+- **Presets y respaldos**: intercambio individual `.pbmeq`, paquetes `.bpbmeq`, respaldo total `.stnmeq`, compartir y copiar presets.
+- **Inicio y dispositivos**: inicio simplificado con estado de servicio y presets por salida; dispositivos agrupados por tipo, con Bluetooth general e individual.
+- **Permisos**: pantalla centralizada con estado y acceso a los ajustes del sistema; notificaciones y Bluetooth se solicitan al primer inicio cuando corresponde.
+- **Ajustes**: control del servicio, selección de bandas, configuración de efectos y respaldo completo de presets, ajustes y asignaciones.
+- **Actualizaciones accesibles**: arquitectura, changelog y progreso de descarga visibles; el diálogo permanece abierto hasta ofrecer la instalación.
 
 ## APK incluidos
 
 | Archivo | Arquitectura |
 | --- | --- |
-| `mega-equalizer-2.0.6-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
-| `mega-equalizer-2.0.6-armeabi-v7a.apk` | ARM de 32 bits |
-| `mega-equalizer-2.0.6-universal.apk` | ARM64, ARMv7 y x86_64 |
+| `mega-equalizer-2.0.5-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
+| `mega-equalizer-2.0.5-armeabi-v7a.apk` | ARM de 32 bits |
+| `mega-equalizer-2.0.5-universal.apk` | ARM64, ARMv7 y x86_64 |
 
 El release incluye además `version.json` con los SHA-256 de los tres APK.
 

@@ -45,22 +45,13 @@ public final class AudioRouteManager {
         AudioRoute best = null;
         int bestScore = Integer.MAX_VALUE;
         for (AudioRoute route : routes) {
-            int score = priorityScore(route);
+            int score = DeviceCategory.priority(route.type) * 100 + typeScore(route.type);
             if (score < bestScore) {
                 bestScore = score;
                 best = route;
             }
         }
         return best == null ? AudioRoute.fallbackSpeaker() : best;
-    }
-
-    /**
-     * Deterministic priority score for a route; lower wins. Shared by every
-     * code path that picks a primary output so the choice never depends on
-     * the order in which Android happens to list the connected devices.
-     */
-    public static int priorityScore(AudioRoute route) {
-        return DeviceCategory.priority(route.type) * 100 + typeScore(route.type);
     }
 
     public static List<AudioRoute> listConnectedOutputs(Context context) {
