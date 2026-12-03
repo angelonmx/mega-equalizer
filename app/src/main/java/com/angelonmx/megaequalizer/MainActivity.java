@@ -26,6 +26,7 @@ import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.service.EqualizerService;
 import com.angelonmx.megaequalizer.update.UpdateChecker;
 import com.angelonmx.megaequalizer.util.AccessibilityUtils;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 
@@ -42,6 +43,7 @@ public class MainActivity extends BaseActivity {
     private TextView textActiveOutputs;
     private boolean receiverRegistered;
     private boolean readyReceiverRegistered;
+    private boolean permissionsCheckedThisStart;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -139,6 +141,7 @@ public class MainActivity extends BaseActivity {
         if (requestInitialRuntimePermissions()) {
             return;
         }
+        verifyRequiredPermissionsOnce();
         if (repository.isEnabled()) {
             EqualizerService.start(this);
         }
@@ -169,6 +172,34 @@ public class MainActivity extends BaseActivity {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
+    }
+
+    /**
+     * Every time the app UI starts (the service may keep running in the
+     * background), verifies the required permissions and offers to fix any
+     * missing one. Runs once per activity start to avoid stacking dialogs.
+     */
+    private void verifyRequiredPermissionsOnce() {
+        if (permissionsCheckedThisStart) {
+            return;
+        }
+        permissionsCheckedThisStart = true;
+        boolean accessibility = AccessibilityUtils.isServiceEnabled(this);
+        boolean notifications = AccessibilityUtils.areNotificationsEnabled(this);
+        boolean bluetooth = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                || ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
+                == PackageManager.PERMISSION_GRANTED;
+        if (accessibility && notifications && bluetooth) {
+            return;
+        }
+        announce(getString(R.string.permissions_missing_title));
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.permissions_missing_title)
+                .setMessage(R.string.permissions_missing_message)
+                .setNegativeButton(R.string.not_now, null)
+                .setPositiveButton(R.string.manage_permissions, (dialog, which) ->
+                        startActivity(new Intent(this, PermissionsActivity.class)))
+                .show();
     }
 
     private boolean requestInitialRuntimePermissions() {

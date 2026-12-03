@@ -3,7 +3,6 @@ package com.angelonmx.megaequalizer;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,15 +13,13 @@ import android.text.TextWatcher;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 
-import com.angelonmx.megaequalizer.audio.AudioRouteManager;
-import com.angelonmx.megaequalizer.data.AudioRoute;
-import com.angelonmx.megaequalizer.data.DeviceCategory;
 import com.angelonmx.megaequalizer.data.PpqFormat;
 import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
@@ -30,21 +27,17 @@ import com.angelonmx.megaequalizer.service.EqualizerService;
 import com.angelonmx.megaequalizer.ui.BandControlView;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
-/** Creates and edits a twenty-band preset, including its device assignments. */
+/** Creates and edits a twenty-band preset. Device assignment lives in the Devices screen. */
 public class PresetEditorActivity extends BaseActivity {
 
     public static final String EXTRA_PRESET_ID = "preset_id";
@@ -119,19 +112,24 @@ public class PresetEditorActivity extends BaseActivity {
     private TextInputEditText editName;
     private BandControlView preampControl;
     private final List<BandControlView> bandControls = new ArrayList<>();
-    private final Set<String> selectedDeviceKeys = new LinkedHashSet<>();
 
-    private MaterialCheckBox checkAll;
-    private MaterialCheckBox checkSpeaker;
-    private MaterialCheckBox checkWired;
-    private MaterialCheckBox checkBluetooth;
-    private MaterialCheckBox checkUsb;
-    private MaterialCheckBox checkAux;
-    private MaterialCheckBox checkHdmi;
-    private MaterialCheckBox checkOther;
-    private TextView textSpecificSummary;
-    private MaterialButton buttonChooseSpecific;
-    private MaterialSwitch switchEffectsEnabled;
+    private MaterialSwitch switchEqualizer;
+    private MaterialSwitch switchBassBoost;
+    private MaterialSwitch switchReverb;
+    private SeekBar seekBassBoost;
+    private TextView textBassBoostValue;
+    private MaterialButton buttonReverbPreset;
+    private int currentReverbPreset = 1;
+
+    private static final int[] REVERB_PRESET_VALUES = {1, 2, 3, 4, 5, 6};
+    private static final int[] REVERB_PRESET_LABELS = {
+            R.string.reverb_preset_small_room,
+            R.string.reverb_preset_medium_room,
+            R.string.reverb_preset_large_room,
+            R.string.reverb_preset_medium_hall,
+            R.string.reverb_preset_large_hall,
+            R.string.reverb_preset_plate
+    };
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -147,6 +145,12 @@ public class PresetEditorActivity extends BaseActivity {
         Preset existing = repository.getPreset(presetId);
         isNew = existing == null;
         preset = isNew ? new Preset() : existing.copy();
+        if (isNew) {
+            // Every effect starts deactivated; each switch expands its own settings.
+            preset.equalizerEnabled = false;
+            preset.bassBoostEnabled = false;
+            preset.reverbEnabled = false;
+        }
         preset.ensureBandCount(repository.getBandCount());
         if (isNew) {
             presetId = null;
@@ -162,23 +166,24 @@ public class PresetEditorActivity extends BaseActivity {
             }
         }
         editName.setText(preset.name);
-        switchEffectsEnabled = findViewById(R.id.switchEffectsEnabled);
-        switchEffectsEnabled.setChecked(preset.effectsEnabled);
+        switchEqualizer = findViewById(R.id.switchEqualizer);
+        switchBassBoost = findViewById(R.id.switchBassBoost);
+        switchReverb = findViewById(R.id.switchReverb);
+        seekBassBoost = findViewById(R.id.seekBassBoost);
+        textBassBoostValue = findViewById(R.id.textBassBoostValue);
+        buttonReverbPreset = findViewById(R.id.buttonReverbPreset);
 
-        checkAll = findViewById(R.id.checkAllDevices);
-        checkSpeaker = findViewById(R.id.checkSpeaker);
-        checkWired = findViewById(R.id.checkWired);
-        checkBluetooth = findViewById(R.id.checkBluetooth);
-        checkUsb = findViewById(R.id.checkUsb);
-        checkAux = findViewById(R.id.checkAux);
-        checkHdmi = findViewById(R.id.checkHdmi);
-        checkOther = findViewById(R.id.checkOther);
-        textSpecificSummary = findViewById(R.id.textSpecificSummary);
-        buttonChooseSpecific = findViewById(R.id.buttonChooseSpecific);
+        switchEqualizer.setChecked(preset.equalizerEnabled);
+        switchBassBoost.setChecked(preset.bassBoostEnabled);
+        switchReverb.setChecked(preset.reverbEnabled);
+        seekBassBoost.setProgress(preset.bassBoostStrength / 10);
+        currentReverbPreset = preset.reverbPreset >= 1 ? preset.reverbPreset : 1;
+        updateBassBoostLabel();
+        updateReverbButton();
+        updateEffectVisibility();
 
         buildControls();
-        loadAssignments();
-        updateSpecificSummary();
+        applyGainRange();
 
         editName.addTextChangedListener(new TextWatcher() {
             @Override
@@ -199,40 +204,73 @@ public class PresetEditorActivity extends BaseActivity {
             }
         });
 
-        View.OnClickListener dirtyClick = view -> {
+        switchEqualizer.setOnCheckedChangeListener((button, checked) -> {
+            updateEffectVisibility();
             if (!loading) {
                 dirty = true;
-                schedulePreview();
-            }
-        };
-        checkAll.setOnClickListener(dirtyClick);
-        checkSpeaker.setOnClickListener(dirtyClick);
-        checkWired.setOnClickListener(dirtyClick);
-        checkBluetooth.setOnClickListener(dirtyClick);
-        checkUsb.setOnClickListener(dirtyClick);
-        checkAux.setOnClickListener(dirtyClick);
-        checkHdmi.setOnClickListener(dirtyClick);
-        checkOther.setOnClickListener(dirtyClick);
-        switchEffectsEnabled.setOnCheckedChangeListener((button, checked) -> {
-            if (!loading) {
-                dirty = true;
-                announce(getString(
-                        R.string.editor_effects_enabled_announcement,
-                        checked ? getString(R.string.yes) : getString(R.string.no)
-                ));
+                announceEffect(getString(R.string.editor_equalizer_switch), checked);
                 schedulePreview();
             }
         });
-        buttonChooseSpecific.setOnClickListener(view -> chooseSpecificDevices());
+        switchBassBoost.setOnCheckedChangeListener((button, checked) -> {
+            updateEffectVisibility();
+            if (!loading) {
+                dirty = true;
+                announceEffect(getString(R.string.editor_bass_boost_switch), checked);
+                schedulePreview();
+            }
+        });
+        switchReverb.setOnCheckedChangeListener((button, checked) -> {
+            updateEffectVisibility();
+            if (!loading) {
+                dirty = true;
+                announceEffect(getString(R.string.editor_reverb_switch), checked);
+                schedulePreview();
+            }
+        });
+        seekBassBoost.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                updateBassBoostLabel();
+                if (fromUser && !loading) {
+                    dirty = true;
+                    schedulePreview();
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                if (!loading) {
+                    announce(getString(R.string.editor_bass_boost_strength_format, seekBar.getProgress()));
+                }
+            }
+        });
+        buttonReverbPreset.setOnClickListener(view -> showReverbPresetPicker());
+        findViewById(R.id.buttonResetEqualizer).setOnClickListener(view -> resetEqualizer());
+        findViewById(R.id.buttonResetBassBoost).setOnClickListener(view -> {
+            seekBassBoost.setProgress(50);
+            dirty = true;
+            announce(getString(R.string.effect_reset_format, getString(R.string.editor_bass_boost_switch)));
+            schedulePreview();
+        });
+        findViewById(R.id.buttonResetReverb).setOnClickListener(view -> {
+            currentReverbPreset = 1;
+            updateReverbButton();
+            dirty = true;
+            announce(getString(R.string.effect_reset_format, getString(R.string.editor_reverb_switch)));
+            schedulePreview();
+        });
         findViewById(R.id.buttonTemplate).setOnClickListener(view -> showTemplates());
         findViewById(R.id.buttonImportClipboard).setOnClickListener(view -> importFromClipboard());
         findViewById(R.id.buttonSave).setOnClickListener(view -> savePreset());
         findViewById(R.id.buttonCategoryEqualizer).setOnClickListener(view ->
-                scrollToSection(R.id.sectionEqualizer));
+                scrollToSection(R.id.switchEqualizer));
         findViewById(R.id.buttonCategoryEffects).setOnClickListener(view ->
                 scrollToSection(R.id.sectionEffects));
-        findViewById(R.id.buttonCategoryDevices).setOnClickListener(view ->
-                scrollToSection(R.id.sectionDevices));
 
         MaterialButton deleteButton = findViewById(R.id.buttonDelete);
         deleteButton.setVisibility(isNew ? View.GONE : View.VISIBLE);
@@ -269,6 +307,93 @@ public class PresetEditorActivity extends BaseActivity {
         }
     }
 
+    private void updateEffectVisibility() {
+        View equalizerSection = findViewById(R.id.containerEqualizerSection);
+        if (equalizerSection != null) {
+            equalizerSection.setVisibility(switchEqualizer.isChecked() ? View.VISIBLE : View.GONE);
+        }
+        View bassBoostSection = findViewById(R.id.containerBassBoost);
+        if (bassBoostSection != null) {
+            bassBoostSection.setVisibility(switchBassBoost.isChecked() ? View.VISIBLE : View.GONE);
+        }
+        View reverbSection = findViewById(R.id.containerReverb);
+        if (reverbSection != null) {
+            reverbSection.setVisibility(switchReverb.isChecked() ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void announceEffect(String effectName, boolean enabled) {
+        announce(getString(
+                R.string.editor_effect_announcement,
+                effectName,
+                enabled ? getString(R.string.yes) : getString(R.string.no)
+        ));
+    }
+
+    private void updateBassBoostLabel() {
+        textBassBoostValue.setText(getString(
+                R.string.editor_bass_boost_strength_format,
+                seekBassBoost.getProgress()
+        ));
+    }
+
+    private void updateReverbButton() {
+        buttonReverbPreset.setText(reverbPresetLabel(currentReverbPreset));
+    }
+
+    private String reverbPresetLabel(int value) {
+        for (int i = 0; i < REVERB_PRESET_VALUES.length; i++) {
+            if (REVERB_PRESET_VALUES[i] == value) {
+                return getString(REVERB_PRESET_LABELS[i]);
+            }
+        }
+        return getString(REVERB_PRESET_LABELS[0]);
+    }
+
+    private void showReverbPresetPicker() {
+        String[] labels = new String[REVERB_PRESET_LABELS.length];
+        int checked = 0;
+        for (int i = 0; i < REVERB_PRESET_LABELS.length; i++) {
+            labels[i] = getString(REVERB_PRESET_LABELS[i]);
+            if (REVERB_PRESET_VALUES[i] == currentReverbPreset) {
+                checked = i;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.reverb_preset_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    currentReverbPreset = REVERB_PRESET_VALUES[which];
+                    updateReverbButton();
+                    dialog.dismiss();
+                    if (!loading) {
+                        dirty = true;
+                        announce(reverbPresetLabel(currentReverbPreset));
+                        schedulePreview();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /** Applies the configured ±dB range to every gain control. */
+    private void applyGainRange() {
+        float range = repository.getGainRangeDb();
+        preampControl.setRangeDb(range);
+        for (BandControlView control : bandControls) {
+            control.setRangeDb(range);
+        }
+    }
+
+    private void resetEqualizer() {
+        preampControl.setGain(0f);
+        for (BandControlView control : bandControls) {
+            control.setGain(0f);
+        }
+        dirty = true;
+        announce(getString(R.string.effect_reset_format, getString(R.string.editor_equalizer_switch)));
+        schedulePreview();
+    }
+
     private void buildControls() {
         LinearLayout preampContainer = findViewById(R.id.preampContainer);
         preampControl = new BandControlView(
@@ -280,6 +405,7 @@ public class PresetEditorActivity extends BaseActivity {
         preampControl.setOnGainChangedListener((gain, fromUser) -> {
             if (!loading) {
                 dirty = true;
+                schedulePreview();
             }
         });
         preampContainer.addView(preampControl);
@@ -334,7 +460,12 @@ public class PresetEditorActivity extends BaseActivity {
         Preset preview = preset.copy();
         preview.name = editName.getText() == null ? preset.name : editName.getText().toString();
         preview.preamp = preampControl.getGain();
-        preview.effectsEnabled = switchEffectsEnabled.isChecked();
+        preview.effectsEnabled = true;
+        preview.equalizerEnabled = switchEqualizer.isChecked();
+        preview.bassBoostEnabled = switchBassBoost.isChecked();
+        preview.bassBoostStrength = seekBassBoost.getProgress() * 10;
+        preview.reverbEnabled = switchReverb.isChecked();
+        preview.reverbPreset = currentReverbPreset;
         for (int band = 0; band < bandControls.size(); band++) {
             preview.gains[band] = bandControls.get(band).getGain();
         }
@@ -342,30 +473,6 @@ public class PresetEditorActivity extends BaseActivity {
         previewStarted = true;
     }
 
-    private void loadAssignments() {
-        Set<String> targets = repository.getTargetsForPreset(presetId);
-        for (String target : targets) {
-            if (target.equals(DeviceCategory.ALL.targetKey())) {
-                checkAll.setChecked(true);
-            } else if (target.equals(DeviceCategory.SPEAKER.targetKey())) {
-                checkSpeaker.setChecked(true);
-            } else if (target.equals(DeviceCategory.WIRED.targetKey())) {
-                checkWired.setChecked(true);
-            } else if (target.equals(DeviceCategory.BLUETOOTH.targetKey())) {
-                checkBluetooth.setChecked(true);
-            } else if (target.equals(DeviceCategory.USB.targetKey())) {
-                checkUsb.setChecked(true);
-            } else if (target.equals(DeviceCategory.AUX.targetKey())) {
-                checkAux.setChecked(true);
-            } else if (target.equals(DeviceCategory.HDMI.targetKey())) {
-                checkHdmi.setChecked(true);
-            } else if (target.equals(DeviceCategory.OTHER.targetKey())) {
-                checkOther.setChecked(true);
-            } else if (target.startsWith("bt:") || target.startsWith("dev:")) {
-                selectedDeviceKeys.add(target);
-            }
-        }
-    }
 
     private boolean onMenuItemClick(MenuItem item) {
         if (item.getItemId() == R.id.action_save) {
@@ -402,10 +509,16 @@ public class PresetEditorActivity extends BaseActivity {
                 0f
         );
         float[] gains = template.gains;
+        boolean previousLoading = loading;
+        loading = true;
+        switchEqualizer.setChecked(true);
+        updateEffectVisibility();
+        loading = previousLoading;
         for (int band = 0; band < bandControls.size() && band < gains.length; band++) {
             bandControls.get(band).setGain(gains[band]);
         }
         dirty = true;
+        schedulePreview();
         announce(getString(R.string.template_applied_format, templateName(which)));
     }
 
@@ -475,7 +588,14 @@ public class PresetEditorActivity extends BaseActivity {
         loading = true;
         editName.setText(imported.name);
         preampControl.setGain(imported.preamp);
-        switchEffectsEnabled.setChecked(imported.effectsEnabled);
+        switchEqualizer.setChecked(imported.equalizerEnabled);
+        switchBassBoost.setChecked(imported.bassBoostEnabled);
+        switchReverb.setChecked(imported.reverbEnabled);
+        seekBassBoost.setProgress(imported.bassBoostStrength / 10);
+        currentReverbPreset = imported.reverbPreset >= 1 ? imported.reverbPreset : 1;
+        updateBassBoostLabel();
+        updateReverbButton();
+        updateEffectVisibility();
         for (int band = 0; band < bandControls.size() && band < imported.gains.length; band++) {
             bandControls.get(band).setGain(imported.gains[band]);
         }
@@ -500,87 +620,8 @@ public class PresetEditorActivity extends BaseActivity {
         announce(text);
     }
 
-    private void chooseSpecificDevices() {
-        showSpecificDevicePicker();
-    }
 
-    private void showSpecificDevicePicker() {
-        List<AudioRoute> devices = AudioRouteManager.listAssignableDevices(this);
-        final List<String> keys = new ArrayList<>();
-        final List<String> labels = new ArrayList<>();
-        for (AudioRoute route : devices) {
-            String key = route.targetKey();
-            if (TextUtils.isEmpty(key) || keys.contains(key)) {
-                continue;
-            }
-            keys.add(key);
-            labels.add(AudioRouteManager.describeAssignableRoute(this, route));
-        }
-        for (String selected : selectedDeviceKeys) {
-            if (!keys.contains(selected)) {
-                keys.add(selected);
-                labels.add(repository.getTargetLabel(selected));
-            }
-        }
-        if (keys.isEmpty()) {
-            Toast.makeText(this, R.string.no_specific_devices, Toast.LENGTH_LONG).show();
-            return;
-        }
 
-        final boolean[] checked = new boolean[keys.size()];
-        for (int i = 0; i < keys.size(); i++) {
-            checked[i] = selectedDeviceKeys.contains(keys.get(i));
-        }
-        String description = getString(R.string.specific_devices_description);
-        if (!AudioRouteManager.hasBluetoothPermission(this)) {
-            description += "\n\n" + getString(R.string.specific_devices_bluetooth_permission_note);
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.specific_devices_title)
-                .setMessage(description)
-                .setMultiChoiceItems(
-                        labels.toArray(new CharSequence[0]),
-                        checked,
-                        (dialog, which, isChecked) -> checked[which] = isChecked
-                )
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.save, (dialog, which) -> {
-                    selectedDeviceKeys.clear();
-                    for (int i = 0; i < keys.size(); i++) {
-                        if (checked[i]) {
-                            selectedDeviceKeys.add(keys.get(i));
-                        }
-                    }
-                    for (AudioRoute route : devices) {
-                        if (selectedDeviceKeys.contains(route.targetKey())) {
-                            repository.rememberDevice(route);
-                        }
-                    }
-                    dirty = true;
-                    updateSpecificSummary();
-                    announce(getString(
-                            R.string.specific_devices_summary,
-                            selectedDeviceKeys.size()
-                    ));
-                })
-                .show();
-    }
-
-    private void updateSpecificSummary() {
-        String summary;
-        if (selectedDeviceKeys.isEmpty()) {
-            summary = getString(R.string.specific_devices_none_summary);
-        } else {
-            summary = getString(
-                    R.string.specific_devices_summary,
-                    selectedDeviceKeys.size()
-            );
-        }
-        textSpecificSummary.setText(summary);
-        buttonChooseSpecific.setContentDescription(getString(
-                R.string.choose_specific_devices
-        ) + ". " + summary);
-    }
 
     private void savePreset() {
         String name = editName.getText() == null
@@ -608,63 +649,19 @@ public class PresetEditorActivity extends BaseActivity {
         for (int band = 0; band < bandControls.size(); band++) {
             preset.gains[band] = bandControls.get(band).getGain();
         }
-        preset.effectsEnabled = switchEffectsEnabled.isChecked();
+        preset.effectsEnabled = true;
+        preset.equalizerEnabled = switchEqualizer.isChecked();
+        preset.bassBoostEnabled = switchBassBoost.isChecked();
+        preset.bassBoostStrength = seekBassBoost.getProgress() * 10;
+        preset.reverbEnabled = switchReverb.isChecked();
+        preset.reverbPreset = currentReverbPreset;
 
-        Set<String> targets = collectTargets();
-        Map<String, String> conflicts = repository.findConflicts(targets, preset.id);
-        if (!conflicts.isEmpty()) {
-            List<String> names = new ArrayList<>();
-            for (String target : conflicts.keySet()) {
-                names.add(repository.getTargetLabel(target));
-            }
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.assignment_conflict_title)
-                    .setMessage(getString(
-                            R.string.assignment_conflict_message,
-                            TextUtils.join(", ", names)
-                    ))
-                    .setNegativeButton(R.string.keep_editing, null)
-                    .setPositiveButton(R.string.assignment_conflict_continue, (dialog, which) ->
-                            commitSave(targets))
-                    .show();
-            return;
-        }
-        commitSave(targets);
+        commitSave();
     }
 
-    private Set<String> collectTargets() {
-        Set<String> targets = new LinkedHashSet<>();
-        if (checkAll.isChecked()) {
-            targets.add(DeviceCategory.ALL.targetKey());
-        }
-        if (checkSpeaker.isChecked()) {
-            targets.add(DeviceCategory.SPEAKER.targetKey());
-        }
-        if (checkWired.isChecked()) {
-            targets.add(DeviceCategory.WIRED.targetKey());
-        }
-        if (checkBluetooth.isChecked()) {
-            targets.add(DeviceCategory.BLUETOOTH.targetKey());
-        }
-        if (checkUsb.isChecked()) {
-            targets.add(DeviceCategory.USB.targetKey());
-        }
-        if (checkAux.isChecked()) {
-            targets.add(DeviceCategory.AUX.targetKey());
-        }
-        if (checkHdmi.isChecked()) {
-            targets.add(DeviceCategory.HDMI.targetKey());
-        }
-        if (checkOther.isChecked()) {
-            targets.add(DeviceCategory.OTHER.targetKey());
-        }
-        targets.addAll(selectedDeviceKeys);
-        return targets;
-    }
 
-    private void commitSave(Set<String> targets) {
+    private void commitSave() {
         repository.savePreset(preset);
-        repository.replaceAssignmentsForPreset(preset.id, targets);
         isNew = false;
         presetId = preset.id;
         saved = true;
@@ -676,6 +673,7 @@ public class PresetEditorActivity extends BaseActivity {
         }
         EqualizerService.requestRefresh(this);
         Toast.makeText(this, R.string.preset_saved, Toast.LENGTH_SHORT).show();
+        announceEssential(getString(R.string.preset_saved));
         finish();
     }
 
@@ -723,3 +721,8 @@ public class PresetEditorActivity extends BaseActivity {
         return value == null ? "" : value.trim().toLowerCase(Locale.getDefault());
     }
 }
+
+
+
+
+

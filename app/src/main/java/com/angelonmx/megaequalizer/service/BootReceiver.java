@@ -18,7 +18,8 @@ public class BootReceiver extends BroadcastReceiver {
             return;
         }
         ServiceWatchdog.schedule(context);
-        if (!PresetRepository.get(context).isEnabled()) {
+        PresetRepository repository = PresetRepository.get(context);
+        if (!repository.isEnabled() || !repository.isStartOnBootEnabled()) {
             return;
         }
         EqualizerService.start(context);

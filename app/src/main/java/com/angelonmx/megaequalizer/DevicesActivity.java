@@ -26,8 +26,7 @@ import com.angelonmx.megaequalizer.data.DeviceCategory;
 import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.service.EqualizerService;
-import com.angelonmx.megaequalizer.util.AccessibilityUtils;
-import com.google.android.material.button.MaterialButton;
+import com.angelonmx.megaequalizer.util.TalkBackActions;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
@@ -36,24 +35,18 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Assigns presets to concrete audio outputs and to output categories. Every
- * connected, bonded or remembered device gets its own persistent assignment,
- * and categories remain available as a fallback.
+ * Single list of every assignable audio output: connected outputs first
+ * (the one in use is marked), then bonded Bluetooth devices, then remembered
+ * ones. Each row is one accessible action that opens the shared preset
+ * picker. Category defaults live behind one row that opens a picker dialog.
  */
 public class DevicesActivity extends BaseActivity {
 
     private PresetRepository repository;
-    private LinearLayout containerOutputs;
-    private LinearLayout containerCategories;
-    private LinearLayout containerBluetooth;
-    private LinearLayout containerRemembered;
-    private TextView textCurrentOutput;
-    private TextView textCurrentPreset;
+    private LinearLayout containerDevices;
     private TextView textBluetoothPermission;
-    private TextView textNoBluetooth;
-    private TextView textNoOutputs;
-    private TextView textNoRemembered;
-    private MaterialButton buttonBluetoothPermission;
+    private TextView textNoDevices;
+    private com.google.android.material.button.MaterialButton buttonBluetoothPermission;
     private boolean receiverRegistered;
 
     private final BroadcastReceiver stateReceiver = new BroadcastReceiver() {
@@ -82,20 +75,14 @@ public class DevicesActivity extends BaseActivity {
         repository = PresetRepository.get(this);
         setupDrawerToolbar(R.id.nav_devices);
 
-        containerOutputs = findViewById(R.id.containerOutputs);
-        containerCategories = findViewById(R.id.containerCategories);
-        containerBluetooth = findViewById(R.id.containerBluetooth);
-        containerRemembered = findViewById(R.id.containerRemembered);
-        textCurrentOutput = findViewById(R.id.textCurrentOutput);
-        textCurrentPreset = findViewById(R.id.textCurrentPreset);
+        containerDevices = findViewById(R.id.containerDevices);
         textBluetoothPermission = findViewById(R.id.textBluetoothPermission);
-        textNoBluetooth = findViewById(R.id.textNoBluetooth);
-        textNoOutputs = findViewById(R.id.textNoOutputs);
-        textNoRemembered = findViewById(R.id.textNoRemembered);
+        textNoDevices = findViewById(R.id.textNoDevices);
         buttonBluetoothPermission = findViewById(R.id.buttonBluetoothPermission);
 
         buttonBluetoothPermission.setOnClickListener(view ->
                 bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT));
+        findViewById(R.id.buttonAddAssignment).setOnClickListener(view -> showAddAssignmentWizard());
     }
 
     @Override
@@ -135,59 +122,35 @@ public class DevicesActivity extends BaseActivity {
         if (repository == null) {
             return;
         }
+        containerDevices.removeAllViews();
+
         AudioRoute currentRoute = AudioRouteManager.getPreferredConnectedRoute(this);
-        boolean accessibility = AccessibilityUtils.isServiceEnabled(this);
-        boolean perApp = repository.isPerAppEnabled() && accessibility;
-        String foreground = perApp ? repository.getForegroundPackage() : "";
-        Preset currentPreset = repository.resolvePreset(currentRoute, foreground, perApp);
+        String currentKey = currentRoute.targetKey();
 
-        textCurrentOutput.setText(currentRoute.displayName(this));
-        if (currentPreset == null) {
-            textCurrentPreset.setText(R.string.current_output_no_preset);
-        } else {
-            textCurrentPreset.setText(getString(
-                    R.string.current_output_preset_format,
-                    currentPreset.name
-            ));
-        }
+        Set<String> knownKeys = new HashSet<>();
+        int rowCount = 0;
 
-        containerOutputs.removeAllViews();
-        containerCategories.removeAllViews();
-        containerBluetooth.removeAllViews();
-        containerRemembered.removeAllViews();
-
-        Set<String> connectedKeys = new HashSet<>();
-        int connectedCount = 0;
+        // Connected non-Bluetooth outputs, in priority order.
         for (AudioRoute route : AudioRouteManager.listConnectedOutputs(this)) {
             if (route.isBluetooth()) {
                 continue;
             }
             String target = route.targetKey();
-            if (!AudioRoute.isSpecificTarget(target) || !connectedKeys.add(target)) {
+            if (!AudioRoute.isSpecificTarget(target) || !knownKeys.add(target)) {
                 continue;
             }
             repository.rememberDevice(route);
             addRow(
-                    containerOutputs,
                     route.displayName(this),
+                    getString(target.equals(currentKey)
+                            ? R.string.device_state_in_use
+                            : R.string.device_state_connected),
                     target,
                     route.categoryKey(),
                     true,
                     route
             );
-            connectedCount++;
-        }
-        textNoOutputs.setVisibility(connectedCount == 0 ? View.VISIBLE : View.GONE);
-
-        for (DeviceCategory category : DeviceCategory.values()) {
-            addRow(
-                    containerCategories,
-                    getString(category.labelRes),
-                    category.targetKey(),
-                    category.targetKey(),
-                    false,
-                    null
-            );
+            rowCount++;
         }
 
         boolean canReadBluetooth = AudioRouteManager.hasBluetoothPermission(this);
@@ -195,35 +158,29 @@ public class DevicesActivity extends BaseActivity {
         textBluetoothPermission.setVisibility(showPermission ? View.VISIBLE : View.GONE);
         buttonBluetoothPermission.setVisibility(showPermission ? View.VISIBLE : View.GONE);
 
-        List<AudioRoute> bluetoothDevices = AudioRouteManager.listBluetoothDevices(this);
-        int bluetoothCount = 0;
-        Set<String> bluetoothKeys = new HashSet<>();
-        for (AudioRoute route : bluetoothDevices) {
+        // Bluetooth devices: connected first, then bonded.
+        for (AudioRoute route : AudioRouteManager.listBluetoothDevices(this)) {
             String target = route.targetKey();
-            if (!AudioRoute.isSpecificTarget(target) || !bluetoothKeys.add(target)) {
+            if (!AudioRoute.isSpecificTarget(target) || !knownKeys.add(target)) {
                 continue;
             }
             repository.rememberDevice(route);
-            String name = AudioRouteManager.describeBluetoothRoute(
-                    this,
-                    route,
-                    route.connected
-            );
             addRow(
-                    containerBluetooth,
-                    name,
+                    route.name,
+                    getString(route.connected
+                            ? (target.equals(currentKey)
+                                    ? R.string.device_state_in_use
+                                    : R.string.device_state_connected)
+                            : R.string.device_state_bonded),
                     target,
                     route.categoryKey(),
                     true,
                     route
             );
-            bluetoothCount++;
+            rowCount++;
         }
-        textNoBluetooth.setVisibility(bluetoothCount == 0 ? View.VISIBLE : View.GONE);
 
-        Set<String> knownKeys = new HashSet<>(connectedKeys);
-        knownKeys.addAll(bluetoothKeys);
-        int rememberedCount = 0;
+        // Remembered devices that are neither connected nor bonded.
         for (AudioRoute route : repository.getRememberedRoutes()) {
             String target = route.targetKey();
             if (!AudioRoute.isSpecificTarget(target) || knownKeys.contains(target)) {
@@ -231,46 +188,156 @@ public class DevicesActivity extends BaseActivity {
             }
             knownKeys.add(target);
             addRow(
-                    containerRemembered,
-                    AudioRouteManager.describeAssignableRoute(this, route),
+                    route.name,
+                    getString(R.string.device_state_remembered),
                     target,
                     route.categoryKey(),
                     true,
                     route
             );
-            rememberedCount++;
+            rowCount++;
         }
-        textNoRemembered.setVisibility(rememberedCount == 0 ? View.VISIBLE : View.GONE);
+
+        textNoDevices.setVisibility(rowCount == 0 ? View.VISIBLE : View.GONE);
     }
 
     private void addRow(
-            LinearLayout container,
             String name,
+            String state,
             String target,
             String categoryKey,
             boolean specific,
             @Nullable AudioRoute route
     ) {
-        View row = LayoutInflater.from(this).inflate(R.layout.view_output_row, container, false);
+        View row = LayoutInflater.from(this).inflate(R.layout.view_output_row, containerDevices, false);
         TextView nameView = row.findViewById(R.id.textOutputName);
         TextView presetView = row.findViewById(R.id.textOutputPreset);
-        MaterialButton choose = row.findViewById(R.id.buttonChooseOutputPreset);
 
+        String assignment = assignmentSummary(target, categoryKey, specific);
         nameView.setText(name);
-        String summary = assignmentSummary(target, categoryKey, specific);
-        presetView.setText(summary);
-        choose.setContentDescription(getString(
-                R.string.output_assignment_description,
-                name,
-                summary
-        ));
-        choose.setOnClickListener(view -> showPresetChooser(
-                name,
-                target,
-                specific,
-                route
-        ));
-        container.addView(row);
+        presetView.setText(getString(R.string.device_row_summary_format, state, assignment));
+        boolean hasDirectAssignment = repository.getAssignedPresetId(target) != null;
+        if (hasDirectAssignment) {
+            // Rows with an assignment behave as assignments: double-tap opens
+            // the same actions as the TalkBack actions menu.
+            row.setContentDescription(name + ". "
+                    + getString(R.string.device_row_summary_format, state, assignment) + ". "
+                    + getString(R.string.tap_to_view_actions));
+            row.setOnClickListener(view -> showAssignmentActions(name, target, specific, route));
+            TalkBackActions.apply(
+                    row,
+                    new CharSequence[]{
+                            getString(R.string.action_change_preset),
+                            getString(R.string.action_remove_assignment)
+                    },
+                    new Runnable[]{
+                            () -> showPresetChooser(name, target, specific, route),
+                            () -> confirmRemoveAssignment(name, target)
+                    }
+            );
+        } else {
+            row.setContentDescription(name + ". "
+                    + getString(R.string.device_row_summary_format, state, assignment) + ". "
+                    + getString(R.string.tap_to_choose_preset));
+            row.setOnClickListener(view -> showPresetChooser(name, target, specific, route));
+            TalkBackActions.apply(
+                    row,
+                    new CharSequence[]{getString(R.string.action_change_preset)},
+                    new Runnable[]{() -> showPresetChooser(name, target, specific, route)}
+            );
+        }
+        containerDevices.addView(row);
+    }
+
+    /** Double-tap on an assignment: same actions as the TalkBack actions menu. */
+    private void showAssignmentActions(
+            String name,
+            String target,
+            boolean specific,
+            @Nullable AudioRoute route
+    ) {
+        CharSequence[] actions = {
+                getString(R.string.action_change_preset),
+                getString(R.string.action_remove_assignment)
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(name)
+                .setItems(actions, (DialogInterface dialog, int which) -> {
+                    if (which == 0) {
+                        showPresetChooser(name, target, specific, route);
+                    } else {
+                        confirmRemoveAssignment(name, target);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void confirmRemoveAssignment(String name, String target) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.action_remove_assignment)
+                .setMessage(getString(R.string.remove_assignment_confirm_format, name))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.action_remove_assignment, (dialog, which) -> {
+                    repository.assign(target, null);
+                    EqualizerService.requestRefresh(this);
+                    announceEssential(getString(R.string.assignment_removed));
+                    refresh();
+                })
+                .show();
+    }
+
+    /** Step 1 of the assignment wizard: pick the output category. */
+    private void showAddAssignmentWizard() {
+        DeviceCategory[] categories = DeviceCategory.values();
+        CharSequence[] labels = new CharSequence[categories.length];
+        for (int i = 0; i < categories.length; i++) {
+            labels[i] = getString(categories[i].labelRes);
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.add_assignment_choose_type)
+                .setItems(labels, (DialogInterface dialog, int which) ->
+                        showAddAssignmentDeviceStep(categories[which]))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /** Step 2: pick a concrete device of the category, or the whole category. */
+    private void showAddAssignmentDeviceStep(DeviceCategory category) {
+        List<AudioRoute> devices = new ArrayList<>();
+        for (AudioRoute route : AudioRouteManager.listAssignableDevices(this)) {
+            if (category.targetKey().equals(route.categoryKey())) {
+                devices.add(route);
+            }
+        }
+        List<String> labels = new ArrayList<>();
+        labels.add(getString(R.string.whole_category_format, getString(category.labelRes)));
+        for (AudioRoute route : devices) {
+            labels.add(AudioRouteManager.describeAssignableRoute(this, route));
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.add_assignment_choose_device)
+                .setItems(labels.toArray(new CharSequence[0]), (DialogInterface dialog, int which) -> {
+                    if (which == 0) {
+                        showPresetChooser(
+                                getString(category.labelRes),
+                                category.targetKey(),
+                                false,
+                                null
+                        );
+                    } else {
+                        AudioRoute route = devices.get(which - 1);
+                        showPresetChooser(
+                                AudioRouteManager.describeAssignableRoute(this, route),
+                                route.targetKey(),
+                                true,
+                                route
+                        );
+                    }
+                })
+                .setNegativeButton(R.string.back, (dialog, which) -> showAddAssignmentWizard())
+                .setNeutralButton(R.string.cancel, null)
+                .show();
     }
 
     private String assignmentSummary(String target, String categoryKey, boolean specific) {
@@ -323,13 +390,13 @@ public class DevicesActivity extends BaseActivity {
         labels.add(getString(specific
                 ? R.string.no_specific_preset_option
                 : R.string.no_preset_option));
-        int checked = 0;
         String currentId = repository.getAssignedPresetId(target);
+        final int[] checked = {0};
         for (int i = 0; i < presets.size(); i++) {
             Preset preset = presets.get(i);
             labels.add(preset.name);
             if (preset.id.equals(currentId)) {
-                checked = i + 1;
+                checked[0] = i + 1;
             }
         }
 
@@ -337,23 +404,23 @@ public class DevicesActivity extends BaseActivity {
                 .setTitle(getString(R.string.preset_for_format, outputName))
                 .setSingleChoiceItems(
                         labels.toArray(new CharSequence[0]),
-                        checked,
-                        (DialogInterface dialog, int which) -> {
-                            dialog.dismiss();
-                            if (route != null) {
-                                repository.rememberDevice(route);
-                            }
-                            if (which == 0) {
-                                repository.assign(target, null);
-                            } else {
-                                repository.assign(target, presets.get(which - 1).id);
-                            }
-                            EqualizerService.requestRefresh(this);
-                            announce(getString(R.string.assignment_saved));
-                            refresh();
-                        }
+                        checked[0],
+                        (DialogInterface dialog, int which) -> checked[0] = which
                 )
                 .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save, (dialog, which) -> {
+                    if (route != null) {
+                        repository.rememberDevice(route);
+                    }
+                    if (checked[0] == 0) {
+                        repository.assign(target, null);
+                    } else {
+                        repository.assign(target, presets.get(checked[0] - 1).id);
+                    }
+                    EqualizerService.requestRefresh(this);
+                    announceEssential(getString(R.string.assignment_saved));
+                    refresh();
+                })
                 .show();
     }
 }

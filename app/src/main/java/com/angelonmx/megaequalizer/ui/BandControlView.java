@@ -67,6 +67,12 @@ public class BandControlView extends LinearLayout {
         return seekBar.getGain();
     }
 
+    /** Sets the editable ±dB range of this control. */
+    public void setRangeDb(float maxDb) {
+        seekBar.setRangeDb(maxDb);
+        updateValue();
+    }
+
     public void setGain(float gain) {
         seekBar.setGain(gain, true);
         updateValue();

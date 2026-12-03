@@ -1,13 +1,8 @@
 package com.angelonmx.megaequalizer;
 
-import android.content.BroadcastReceiver;
-import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.TextUtils;
-import android.view.View;
 import android.widget.NumberPicker;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -15,15 +10,10 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
 import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.service.EqualizerService;
-import com.angelonmx.megaequalizer.update.UpdateChecker;
-import com.angelonmx.megaequalizer.update.UpdateInfo;
-import com.angelonmx.megaequalizer.util.AccessibilityUtils;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
@@ -33,32 +23,22 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Permissions, updates, theme, service and legal information. */
+/** Service, permissions, equalizer, appearance, updates and backup settings. */
 public class SettingsActivity extends BaseActivity {
 
     private PresetRepository repository;
-    private TextView textLastCheck;
-    private TextView textUpdateStatus;
     private TextView textThemeSummary;
     private TextView textCoverageSummary;
     private MaterialSwitch switchEqualizerEnabled;
     private MaterialSwitch switchAutoUpdate;
-    private MaterialButton buttonInstallReady;
+    private MaterialSwitch switchStartOnBoot;
+    private MaterialSwitch switchAnnouncements;
+    private TextView textAccentSummary;
     private TextView textBandCount;
+    private TextView textGainRange;
     private boolean binding;
-    private boolean readyReceiverRegistered;
     private ActivityResultLauncher<String> createBackupLauncher;
     private ActivityResultLauncher<String[]> openBackupLauncher;
-
-    private final BroadcastReceiver readyReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (!isFinishing() && !isDestroyed()) {
-                UpdateChecker.promptReadyUpdateIfNeeded(SettingsActivity.this);
-                refresh();
-            }
-        }
-    };
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -67,14 +47,15 @@ public class SettingsActivity extends BaseActivity {
         repository = PresetRepository.get(this);
         setupDrawerToolbar(R.id.nav_settings);
 
-        textLastCheck = findViewById(R.id.textLastCheck);
-        textUpdateStatus = findViewById(R.id.textUpdateStatus);
         textThemeSummary = findViewById(R.id.textThemeSummary);
         textCoverageSummary = findViewById(R.id.textCoverageSummary);
         switchEqualizerEnabled = findViewById(R.id.switchEqualizerEnabled);
         switchAutoUpdate = findViewById(R.id.switchAutoUpdate);
-        buttonInstallReady = findViewById(R.id.buttonInstallReady);
+        switchStartOnBoot = findViewById(R.id.switchStartOnBoot);
+        switchAnnouncements = findViewById(R.id.switchAnnouncements);
+        textAccentSummary = findViewById(R.id.textAccentSummary);
         textBandCount = findViewById(R.id.textBandCount);
+        textGainRange = findViewById(R.id.textGainRange);
         createBackupLauncher = registerForActivityResult(
                 new ActivityResultContracts.CreateDocument("application/json"),
                 this::writeBackup
@@ -87,6 +68,16 @@ public class SettingsActivity extends BaseActivity {
         switchAutoUpdate.setOnCheckedChangeListener((button, checked) -> {
             if (!binding) {
                 repository.setAutoUpdateEnabled(checked);
+            }
+        });
+        switchStartOnBoot.setOnCheckedChangeListener((button, checked) -> {
+            if (!binding) {
+                repository.setStartOnBootEnabled(checked);
+            }
+        });
+        switchAnnouncements.setOnCheckedChangeListener((button, checked) -> {
+            if (!binding) {
+                repository.setVerboseAnnouncements(checked);
             }
         });
         switchEqualizerEnabled.setOnCheckedChangeListener((button, checked) -> {
@@ -102,11 +93,12 @@ public class SettingsActivity extends BaseActivity {
         });
         findViewById(R.id.buttonPermissions).setOnClickListener(view ->
                 startActivity(new Intent(this, PermissionsActivity.class)));
-        findViewById(R.id.buttonCheckUpdates).setOnClickListener(view -> checkUpdates());
-        buttonInstallReady.setOnClickListener(view ->
-                UpdateChecker.promptReadyUpdate(this));
+        findViewById(R.id.buttonOpenUpdates).setOnClickListener(view ->
+                startActivity(new Intent(this, UpdatesActivity.class)));
         findViewById(R.id.buttonTheme).setOnClickListener(view -> showThemeDialog());
+        findViewById(R.id.buttonAccent).setOnClickListener(view -> showAccentDialog());
         findViewById(R.id.buttonBandCount).setOnClickListener(view -> showBandCountDialog());
+        findViewById(R.id.buttonGainRange).setOnClickListener(view -> showGainRangeDialog());
         findViewById(R.id.buttonExportBackup).setOnClickListener(view ->
                 createBackupLauncher.launch("mega-equalizer-backup.stnmeq"));
         findViewById(R.id.buttonImportBackup).setOnClickListener(view ->
@@ -114,72 +106,13 @@ public class SettingsActivity extends BaseActivity {
         findViewById(R.id.buttonCoverage).setOnClickListener(view ->
                 startActivity(new Intent(this, TotalCoverageActivity.class)));
         findViewById(R.id.buttonReset).setOnClickListener(view -> confirmReset());
-        findViewById(R.id.buttonRepository).setOnClickListener(view ->
-                AccessibilityUtils.openUrl(this, BuildConfig.PROJECT_URL));
-        findViewById(R.id.buttonPrivacy).setOnClickListener(view ->
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.about_privacy)
-                        .setMessage(R.string.about_privacy_text)
-                        .setPositiveButton(R.string.close, null)
-                        .show());
-        findViewById(R.id.buttonLicense).setOnClickListener(view ->
-                startActivity(new Intent(this, LicenseActivity.class)));
-
-        TextView textVersion = findViewById(R.id.textVersion);
-        textVersion.setText(getString(
-                R.string.about_version_format,
-                BuildConfig.VERSION_NAME,
-                BuildConfig.VERSION_CODE
-        ));
         refresh();
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        // Comprueba actualizaciones cada vez que se abre la pantalla de ajustes.
-        UpdateChecker.maybeCheckOnLaunch(this, (update, error) -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            if (error != null && !UpdateChecker.ERROR_CHECKING.equals(error)) {
-                textUpdateStatus.setText(R.string.updates_error);
-            } else if (update != null) {
-                textUpdateStatus.setText(getString(
-                        R.string.update_available_status_format,
-                        update.versionName
-                ));
-                UpdateChecker.showUpdateDialog(this, update);
-            }
-        });
-        if (!readyReceiverRegistered) {
-            ContextCompat.registerReceiver(
-                    this,
-                    readyReceiver,
-                    new IntentFilter(UpdateChecker.ACTION_UPDATE_READY),
-                    ContextCompat.RECEIVER_NOT_EXPORTED
-            );
-            readyReceiverRegistered = true;
-        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        UpdateChecker.promptReadyUpdateIfNeeded(this);
         refresh();
-    }
-
-    @Override
-    protected void onStop() {
-        if (readyReceiverRegistered) {
-            try {
-                unregisterReceiver(readyReceiver);
-            } catch (RuntimeException ignored) {
-            }
-            readyReceiverRegistered = false;
-        }
-        super.onStop();
     }
 
     private void refresh() {
@@ -189,16 +122,12 @@ public class SettingsActivity extends BaseActivity {
         binding = true;
         switchEqualizerEnabled.setChecked(repository.isEnabled());
         switchAutoUpdate.setChecked(repository.isAutoUpdateEnabled());
+        switchStartOnBoot.setChecked(repository.isStartOnBootEnabled());
+        switchAnnouncements.setChecked(repository.isVerboseAnnouncements());
         binding = false;
 
-        long lastCheck = repository.getLastUpdateCheck();
-        textLastCheck.setText(lastCheck <= 0
-                ? getString(R.string.last_update_check_never)
-                : getString(
-                        R.string.last_update_check_format,
-                        AccessibilityUtils.formatDateTime(this, lastCheck)
-                ));
         textThemeSummary.setText(themeLabel(repository.getThemeMode()));
+        textAccentSummary.setText(accentLabel(repository.getAccentTheme()));
         textCoverageSummary.setText(repository.isTotalCoverageEnabled()
                 ? R.string.settings_coverage_summary_on
                 : R.string.settings_coverage_summary_off);
@@ -206,19 +135,36 @@ public class SettingsActivity extends BaseActivity {
                 R.string.band_count_value_format,
                 repository.getBandCount()
         ));
+        textGainRange.setText(getString(
+                R.string.gain_range_value_format,
+                repository.getGainRangeDb()
+        ));
+    }
 
-        boolean ready = UpdateChecker.hasReadyUpdate(this);
-        buttonInstallReady.setVisibility(ready ? View.VISIBLE : View.GONE);
-        if (ready) {
-            String version = UpdateChecker.pending(this)
-                    .getString(UpdateChecker.KEY_READY_VERSION, "");
-            if (!TextUtils.isEmpty(version)) {
-                textUpdateStatus.setText(getString(
-                        R.string.update_ready_summary_format,
-                        version
-                ));
+    private void showGainRangeDialog() {
+        final int[] values = {6, 9, 12, 15};
+        String[] labels = new String[values.length];
+        int current = repository.getGainRangeDb();
+        int checked = 2;
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = getString(R.string.gain_range_value_format, values[i]);
+            if (values[i] == current) {
+                checked = i;
             }
         }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.gain_range_dialog_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    repository.setGainRangeDb(values[which]);
+                    textGainRange.setText(getString(
+                            R.string.gain_range_value_format,
+                            values[which]
+                    ));
+                    announce(getString(R.string.gain_range_changed_format, values[which]));
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private String themeLabel(String mode) {
@@ -228,53 +174,77 @@ public class SettingsActivity extends BaseActivity {
         if (PresetRepository.THEME_DARK.equals(mode)) {
             return getString(R.string.theme_dark);
         }
+        if (PresetRepository.THEME_AMOLED.equals(mode)) {
+            return getString(R.string.theme_amoled);
+        }
         return getString(R.string.theme_system);
     }
 
-    private void checkUpdates() {
-        textUpdateStatus.setText(R.string.updates_checking);
-        MaterialButton button = findViewById(R.id.buttonCheckUpdates);
-        button.setEnabled(false);
-        UpdateChecker.check(this, (update, error) -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            button.setEnabled(true);
-            if (update != null) {
-                textUpdateStatus.setText(getString(
-                        R.string.update_available_status_format,
-                        update.versionName
-                ));
-                UpdateChecker.showUpdateDialog(this, update);
-            } else if (error != null) {
-                textUpdateStatus.setText(R.string.updates_error);
-            } else {
-                textUpdateStatus.setText(R.string.updates_up_to_date);
-            }
-            refreshLastCheck();
-        });
+    private String accentLabel(String accent) {
+        if ("green".equals(accent)) {
+            return getString(R.string.accent_green);
+        }
+        if ("orange".equals(accent)) {
+            return getString(R.string.accent_orange);
+        }
+        if ("pink".equals(accent)) {
+            return getString(R.string.accent_pink);
+        }
+        if ("purple".equals(accent)) {
+            return getString(R.string.accent_purple);
+        }
+        return getString(R.string.accent_default);
     }
 
-    private void refreshLastCheck() {
-        long lastCheck = repository.getLastUpdateCheck();
-        textLastCheck.setText(lastCheck <= 0
-                ? getString(R.string.last_update_check_never)
-                : getString(
-                        R.string.last_update_check_format,
-                        AccessibilityUtils.formatDateTime(this, lastCheck)
-                ));
+    private void showAccentDialog() {
+        String[] values = {
+                PresetRepository.ACCENT_DEFAULT,
+                "green",
+                "orange",
+                "pink",
+                "purple"
+        };
+        String[] labels = {
+                getString(R.string.accent_default),
+                getString(R.string.accent_green),
+                getString(R.string.accent_orange),
+                getString(R.string.accent_pink),
+                getString(R.string.accent_purple)
+        };
+        String current = repository.getAccentTheme();
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.accent_dialog_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    repository.setAccentTheme(values[which]);
+                    textAccentSummary.setText(accentLabel(values[which]));
+                    recreate();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
+
+
 
     private void showThemeDialog() {
         String[] values = {
                 PresetRepository.THEME_SYSTEM,
                 PresetRepository.THEME_LIGHT,
-                PresetRepository.THEME_DARK
+                PresetRepository.THEME_DARK,
+                PresetRepository.THEME_AMOLED
         };
         String[] labels = {
                 getString(R.string.theme_system),
                 getString(R.string.theme_light),
-                getString(R.string.theme_dark)
+                getString(R.string.theme_dark),
+                getString(R.string.theme_amoled)
         };
         String current = repository.getThemeMode();
         int checked = 0;
@@ -291,6 +261,7 @@ public class SettingsActivity extends BaseActivity {
                     repository.setThemeMode(values[which]);
                     MegaApp.applySavedTheme(this);
                     textThemeSummary.setText(themeLabel(values[which]));
+                    recreate();
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();

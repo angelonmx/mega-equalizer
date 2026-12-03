@@ -99,6 +99,11 @@ public final class PpqFormat {
         }
         object.put("bands", bands);
         object.put("effectsEnabled", preset.effectsEnabled);
+        object.put("equalizerEnabled", preset.equalizerEnabled);
+        object.put("bassBoostEnabled", preset.bassBoostEnabled);
+        object.put("bassBoostStrength", preset.bassBoostStrength);
+        object.put("reverbEnabled", preset.reverbEnabled);
+        object.put("reverbPreset", preset.reverbPreset);
         return object;
     }
 
@@ -229,6 +234,11 @@ public final class PpqFormat {
         }
         Preset preset = Preset.fromBands(id, name, frequencies, values, (float) preamp);
         preset.effectsEnabled = object.optBoolean("effectsEnabled", true);
+        preset.equalizerEnabled = object.optBoolean("equalizerEnabled", preset.effectsEnabled);
+        preset.bassBoostEnabled = object.optBoolean("bassBoostEnabled", false);
+        preset.bassBoostStrength = object.optInt("bassBoostStrength", 500);
+        preset.reverbEnabled = object.optBoolean("reverbEnabled", false);
+        preset.reverbPreset = object.optInt("reverbPreset", 1);
         return preset;
     }
 

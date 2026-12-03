@@ -38,6 +38,7 @@ public class InstallActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        com.angelonmx.megaequalizer.MegaApp.applyActivityAppearance(this);
         super.onCreate(savedInstanceState);
         fileName = UpdateChecker.sanitizeFileName(
                 getIntent().getStringExtra(UpdateChecker.EXTRA_INSTALL_FILE)
