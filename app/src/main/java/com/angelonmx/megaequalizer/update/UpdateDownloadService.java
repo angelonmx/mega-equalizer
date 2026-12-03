@@ -208,6 +208,10 @@ public class UpdateDownloadService extends Service {
     }
 
     private void announceProgress(int percent, long downloaded, long total) {
+        if (!com.angelonmx.megaequalizer.data.PresetRepository.get(this)
+                .isVerboseAnnouncements()) {
+            return;
+        }
         long now = SystemClock.elapsedRealtime();
         boolean threshold = percent >= 0 && percent >= lastPercent + 10;
         boolean elapsed = now - lastAnnounceAt >= ANNOUNCE_INTERVAL_MS;

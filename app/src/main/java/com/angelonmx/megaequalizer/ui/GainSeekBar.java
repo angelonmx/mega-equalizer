@@ -15,7 +15,7 @@ import com.angelonmx.megaequalizer.data.Preset;
 /**
  * SeekBar with decibel semantics and explicit accessibility actions. Screen
  * readers hear the actual gain instead of an internal slider position. The
- * control moves in 0.5 dB steps between -12 dB and +12 dB.
+ * control moves in 0.5 dB steps inside the configured gain range.
  */
 public class GainSeekBar extends AppCompatSeekBar {
 
@@ -26,9 +26,10 @@ public class GainSeekBar extends AppCompatSeekBar {
     private static final int ACTION_GAIN_UP = 0x01020001;
     private static final int ACTION_GAIN_DOWN = 0x01020002;
 
-    private static final float MIN_DB = Preset.MIN_GAIN;
-    private static final float MAX_DB = Preset.MAX_GAIN;
     private static final float STEP_DB = Preset.GAIN_STEP;
+
+    private float minDb = -Preset.getGainLimit();
+    private float maxDb = Preset.getGainLimit();
     private String label = "";
     private boolean internalChange;
     @Nullable
@@ -50,7 +51,7 @@ public class GainSeekBar extends AppCompatSeekBar {
     }
 
     private void initialize() {
-        setMax(Math.round((MAX_DB - MIN_DB) / STEP_DB));
+        setMax(Math.round((maxDb - minDb) / STEP_DB));
         setProgress(progressForGain(0f));
         setSplitTrack(false);
         super.setOnSeekBarChangeListener(new OnSeekBarChangeListener() {
@@ -83,7 +84,21 @@ public class GainSeekBar extends AppCompatSeekBar {
     }
 
     public float getGain() {
-        return Preset.snapGain(MIN_DB + getProgress() * STEP_DB);
+        float raw = minDb + getProgress() * STEP_DB;
+        return Preset.snapGain(Math.max(minDb, Math.min(maxDb, raw)));
+    }
+
+    /** Changes the editable ±dB range; the current value clamps into it. */
+    public void setRangeDb(float newMaxDb) {
+        float safe = Math.max(1f, Math.min(Preset.MAX_GAIN, Math.abs(newMaxDb)));
+        minDb = -safe;
+        maxDb = safe;
+        setMax(Math.round((maxDb - minDb) / STEP_DB));
+        if (getGain() > maxDb || getGain() < minDb) {
+            setGain(getGain(), true);
+        } else {
+            updateAccessibilityDescription();
+        }
     }
 
     public void setGain(float gain) {
@@ -103,11 +118,11 @@ public class GainSeekBar extends AppCompatSeekBar {
 
     public void changeGainBy(float deltaDb) {
         float next = getGain() + deltaDb;
-        if (next > MAX_DB) {
-            next = MAX_DB;
+        if (next > maxDb) {
+            next = maxDb;
         }
-        if (next < MIN_DB) {
-            next = MIN_DB;
+        if (next < minDb) {
+            next = minDb;
         }
         setGain(next, true);
         announceForAccessibility(getAccessibilityDescription());
@@ -118,8 +133,8 @@ public class GainSeekBar extends AppCompatSeekBar {
         super.onInitializeAccessibilityNodeInfo(info);
         info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
                 AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT,
-                MIN_DB,
-                MAX_DB,
+                minDb,
+                maxDb,
                 getGain()
         ));
         info.setContentDescription(getAccessibilityDescription());
@@ -157,7 +172,7 @@ public class GainSeekBar extends AppCompatSeekBar {
     }
 
     private int progressForGain(float gain) {
-        return Math.round((gain - MIN_DB) / STEP_DB);
+        return Math.round((gain - minDb) / STEP_DB);
     }
 
     private void updateAccessibilityDescription() {

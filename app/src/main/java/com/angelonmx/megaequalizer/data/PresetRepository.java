@@ -44,6 +44,10 @@ public final class PresetRepository {
     public static final String KEY_AUTO_UPDATE = "auto_update";
     public static final String KEY_PER_APP_ENABLED = "per_app_enabled";
     public static final String KEY_THEME = "theme_mode";
+    public static final String KEY_ACCENT_THEME = "accent_theme";
+    public static final String KEY_START_ON_BOOT = "start_on_boot";
+    public static final String KEY_GAIN_RANGE_DB = "gain_range_db";
+    public static final String KEY_ANNOUNCEMENTS_VERBOSE = "announcements_verbose";
     public static final String KEY_BAND_COUNT = "band_count";
     public static final String KEY_LAST_UPDATE_CHECK = "last_update_check";
     public static final String KEY_FOREGROUND_PACKAGE = "foreground_package";
@@ -81,6 +85,8 @@ public final class PresetRepository {
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
     public static final String THEME_DARK = "dark";
+    public static final String THEME_AMOLED = "amoled";
+    public static final String ACCENT_DEFAULT = "default";
 
     private static volatile PresetRepository instance;
 
@@ -674,6 +680,30 @@ public final class PresetRepository {
         preferences.edit().putBoolean(KEY_ENABLED, enabled).commit();
     }
 
+    public boolean isStartOnBootEnabled() {
+        return preferences.getBoolean(KEY_START_ON_BOOT, true);
+    }
+
+    public void setStartOnBootEnabled(boolean enabled) {
+        preferences.edit().putBoolean(KEY_START_ON_BOOT, enabled).apply();
+    }
+
+    public boolean isVerboseAnnouncements() {
+        return preferences.getBoolean(KEY_ANNOUNCEMENTS_VERBOSE, true);
+    }
+
+    public void setVerboseAnnouncements(boolean verbose) {
+        preferences.edit().putBoolean(KEY_ANNOUNCEMENTS_VERBOSE, verbose).apply();
+    }
+
+    public String getAccentTheme() {
+        return preferences.getString(KEY_ACCENT_THEME, ACCENT_DEFAULT);
+    }
+
+    public void setAccentTheme(String accent) {
+        preferences.edit().putString(KEY_ACCENT_THEME, accent).apply();
+    }
+
     public boolean isAutoUpdateEnabled() {
         return preferences.getBoolean(KEY_AUTO_UPDATE, true);
     }
@@ -800,6 +830,22 @@ public final class PresetRepository {
                 .apply();
     }
 
+
+    /** Editable gain range in dB (3..15, default 12). Pushes the limit to Preset. */
+    public int getGainRangeDb() {
+        int db = preferences.getInt(KEY_GAIN_RANGE_DB, 12);
+        if (db < 3 || db > 15) {
+            db = 12;
+        }
+        Preset.setGainLimit(db);
+        return db;
+    }
+
+    public void setGainRangeDb(int db) {
+        int safe = Math.max(3, Math.min(15, db));
+        preferences.edit().putInt(KEY_GAIN_RANGE_DB, safe).apply();
+        Preset.setGainLimit(safe);
+    }
 
     public int getBandCount() {
         int count = Preset.sanitizeBandCount(preferences.getInt(KEY_BAND_COUNT, Preset.DEFAULT_BAND_COUNT));

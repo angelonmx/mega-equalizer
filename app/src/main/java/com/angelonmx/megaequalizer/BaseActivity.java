@@ -29,6 +29,7 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        MegaApp.applyActivityAppearance(this);
         super.onCreate(savedInstanceState);
     }
 
@@ -185,7 +186,17 @@ public abstract class BaseActivity extends AppCompatActivity {
         return toolbar;
     }
 
+    /** Informational announcement; silenced when the user prefers reduced announcements. */
     protected void announce(CharSequence text) {
+        if (!com.angelonmx.megaequalizer.data.PresetRepository.get(this)
+                .isVerboseAnnouncements()) {
+            return;
+        }
+        announceEssential(text);
+    }
+
+    /** Important confirmation (saved, assigned, deleted); always spoken. */
+    protected void announceEssential(CharSequence text) {
         View root = findViewById(R.id.root);
         if (root != null) {
             root.announceForAccessibility(text);

@@ -79,14 +79,6 @@
                         android:minHeight="@dimen/touch_target"
                         android:text="@string/editor_section_effects" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/buttonCategoryDevices"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:minHeight="@dimen/touch_target"
-                        android:text="@string/editor_section_devices" />
                 </LinearLayout>
 
                 <TextView
@@ -125,48 +117,74 @@
                         android:text="@string/import_from_clipboard" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/sectionEqualizer"
-                    style="@style/Widget.MegaEqualizer.SectionHeading"
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchEqualizer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_l"
-                    android:text="@string/preamp_heading" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
-                    android:text="@string/preamp_description"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
+                    android:minHeight="@dimen/touch_target"
+                    android:text="@string/editor_equalizer_switch" />
 
                 <LinearLayout
-                    android:id="@+id/preampContainer"
+                    android:id="@+id/containerEqualizerSection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical" />
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
-                <TextView
-                    style="@style/Widget.MegaEqualizer.SectionHeading"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_l"
-                    android:text="@string/bands_heading" />
+                    <TextView
+                        android:id="@+id/sectionEqualizer"
+                        style="@style/Widget.MegaEqualizer.SectionHeading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:text="@string/preamp_heading" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
-                    android:text="@string/bands_description"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:text="@string/preamp_description"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
 
-                <LinearLayout
-                    android:id="@+id/bandsContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
+                    <LinearLayout
+                        android:id="@+id/preampContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        style="@style/Widget.MegaEqualizer.SectionHeading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_l"
+                        android:text="@string/bands_heading" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:text="@string/bands_description"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <LinearLayout
+                        android:id="@+id/bandsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonResetEqualizer"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:minHeight="@dimen/touch_target"
+                        android:text="@string/reset_equalizer" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/sectionEffects"
@@ -177,109 +195,87 @@
                     android:text="@string/editor_section_effects" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchEffectsEnabled"
+                    android:id="@+id/switchBassBoost"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="@dimen/touch_target"
-                    android:text="@string/editor_effects_enabled_switch" />
+                    android:text="@string/editor_bass_boost_switch" />
+
+                <LinearLayout
+                    android:id="@+id/containerBassBoost"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/textBassBoostValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                    <SeekBar
+                        android:id="@+id/seekBassBoost"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:contentDescription="@string/editor_bass_boost_seek_description"
+                        android:max="100"
+                        android:minHeight="@dimen/touch_target" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonResetBassBoost"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:minHeight="@dimen/touch_target"
+                        android:text="@string/reset_bass_boost" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchReverb"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target"
+                    android:text="@string/editor_reverb_switch" />
+
+                <LinearLayout
+                    android:id="@+id/containerReverb"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonReverbPreset"
+                        style="@style/Widget.MegaEqualizer.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonResetReverb"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:minHeight="@dimen/touch_target"
+                        android:text="@string/reset_reverb" />
+                </LinearLayout>
 
                 <TextView
-                    android:id="@+id/sectionDevices"
-                    style="@style/Widget.MegaEqualizer.SectionHeading"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_l"
-                    android:text="@string/assignments_heading" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
-                    android:text="@string/assignments_description"
+                    android:text="@string/editor_devices_note"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/checkAllDevices"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/device_all" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/device_all_hint"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
 
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/checkSpeaker"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/device_speaker" />
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/checkWired"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/device_wired" />
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/checkBluetooth"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/device_bluetooth" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/buttonChooseSpecific"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_s"
-                    android:text="@string/choose_specific_devices" />
-
-                <TextView
-                    android:id="@+id/textSpecificSummary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_s"
-                    android:layout_marginBottom="@dimen/space_xs"
-                    android:text="@string/specific_devices_none_summary"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/checkUsb"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/device_usb" />
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/checkAux"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/device_aux" />
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/checkHdmi"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/device_hdmi" />
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/checkOther"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/device_other" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/buttonSave"

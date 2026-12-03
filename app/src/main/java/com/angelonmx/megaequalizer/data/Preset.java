@@ -19,9 +19,22 @@ public final class Preset {
     public static final int DEFAULT_BAND_COUNT = 20;
     public static final int BAND_COUNT = DEFAULT_BAND_COUNT;
 
-    public static final float MIN_GAIN = -12f;
-    public static final float MAX_GAIN = 12f;
+    /** Absolute storage bounds; the editable range is limited by {@link #getGainLimit()}. */
+    public static final float MIN_GAIN = -15f;
+    public static final float MAX_GAIN = 15f;
     public static final float GAIN_STEP = 0.5f;
+
+    private static volatile float gainLimit = 12f;
+
+    /** Sets the maximum gain (in dB) the editor controls allow, 3..15. */
+    public static void setGainLimit(float maxDb) {
+        gainLimit = Math.max(3f, Math.min(MAX_GAIN, Math.abs(maxDb)));
+    }
+
+    /** Maximum gain (in dB) offered by the editor controls. */
+    public static float getGainLimit() {
+        return gainLimit;
+    }
 
     public static final float[] STANDARD_20_FREQUENCIES = {
             20f, 30f, 45f, 65f, 100f, 150f, 220f, 320f, 470f, 700f,
@@ -41,7 +54,16 @@ public final class Preset {
     public String name;
     public float[] gains;
     public float preamp;
+    /** Master compatibility flag; always written as true by 2.0.9+. */
     public boolean effectsEnabled = true;
+    /** Per-effect switches, each with its own settings. Off by default. */
+    public boolean equalizerEnabled;
+    public boolean bassBoostEnabled;
+    /** 0..1000, maps to android.media.audiofx.BassBoost strength. */
+    public int bassBoostStrength = 500;
+    public boolean reverbEnabled;
+    /** android.media.audiofx.PresetReverb preset value (1..6). */
+    public int reverbPreset = 1;
     public long updatedAt;
 
     public Preset() {
@@ -64,6 +86,7 @@ public final class Preset {
         }
         this.preamp = snapGain(preamp);
         this.effectsEnabled = effectsEnabled;
+        this.equalizerEnabled = effectsEnabled;
         this.updatedAt = System.currentTimeMillis();
     }
 
@@ -95,6 +118,11 @@ public final class Preset {
 
     public Preset copy() {
         Preset copy = new Preset(id, name, gains, preamp, effectsEnabled);
+        copy.equalizerEnabled = equalizerEnabled;
+        copy.bassBoostEnabled = bassBoostEnabled;
+        copy.bassBoostStrength = bassBoostStrength;
+        copy.reverbEnabled = reverbEnabled;
+        copy.reverbPreset = reverbPreset;
         copy.updatedAt = updatedAt;
         return copy;
     }
@@ -128,7 +156,7 @@ public final class Preset {
      * for migrating old ten-band presets to the current twenty bands.
      */
     public float gainAtFrequency(double frequency) {
-        if (!effectsEnabled) {
+        if (!equalizerEnabled) {
             return 0f;
         }
         float[] freqs = getFrequencies(gains.length);
@@ -176,6 +204,11 @@ public final class Preset {
         object.put("name", name);
         object.put("preamp", preamp);
         object.put("effectsEnabled", effectsEnabled);
+        object.put("equalizerEnabled", equalizerEnabled);
+        object.put("bassBoostEnabled", bassBoostEnabled);
+        object.put("bassBoostStrength", bassBoostStrength);
+        object.put("reverbEnabled", reverbEnabled);
+        object.put("reverbPreset", reverbPreset);
         object.put("updatedAt", updatedAt);
         JSONArray gainArray = new JSONArray();
         for (float gain : gains) {
@@ -232,6 +265,11 @@ public final class Preset {
         }
 
         Preset preset = new Preset(id, name, gains, preamp, effectsEnabled);
+        preset.equalizerEnabled = object.optBoolean("equalizerEnabled", effectsEnabled);
+        preset.bassBoostEnabled = object.optBoolean("bassBoostEnabled", false);
+        preset.bassBoostStrength = object.optInt("bassBoostStrength", 500);
+        preset.reverbEnabled = object.optBoolean("reverbEnabled", false);
+        preset.reverbPreset = object.optInt("reverbPreset", 1);
         preset.updatedAt = object.optLong("updatedAt", System.currentTimeMillis());
         return preset;
     }
@@ -363,7 +401,7 @@ public final class Preset {
     }
 
     public boolean isFlat() {
-        if (!effectsEnabled) {
+        if (!equalizerEnabled) {
             return true;
         }
         for (float gain : gains) {

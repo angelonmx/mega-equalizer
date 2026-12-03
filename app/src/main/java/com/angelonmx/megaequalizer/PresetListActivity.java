@@ -7,7 +7,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -23,6 +25,8 @@ import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.angelonmx.megaequalizer.audio.AudioRouteManager;
+import com.angelonmx.megaequalizer.data.AudioRoute;
 import com.angelonmx.megaequalizer.data.PpqFormat;
 import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
@@ -30,6 +34,7 @@ import com.angelonmx.megaequalizer.service.EqualizerService;
 import com.angelonmx.megaequalizer.ui.PresetAdapter;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -67,6 +72,10 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     private MaterialToolbar toolbar;
     private boolean selectionMode;
     private List<Preset> pendingExport;
+    private String pendingExportFileName;
+    private TextInputEditText editSearch;
+    private android.widget.TextView textNoResults;
+    private final List<Preset> allPresets = new ArrayList<>();
 
     private ActivityResultLauncher<String> createDocumentLauncher;
     private ActivityResultLauncher<String[]> openDocumentLauncher;
@@ -87,6 +96,23 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
 
+        editSearch = findViewById(R.id.editSearchPresets);
+        textNoResults = findViewById(R.id.textNoResults);
+        editSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                applyFilter();
+            }
+        });
+
         findViewById(R.id.buttonCreateFirst).setOnClickListener(view -> createPreset());
         findViewById(R.id.buttonBottomExport).setOnClickListener(view -> exportSelected());
         findViewById(R.id.buttonBottomDelete).setOnClickListener(view -> deleteSelected());
@@ -96,9 +122,11 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
                 new ActivityResultContracts.CreateDocument(PpqFormat.MIME_TYPE),
                 uri -> {
                     List<Preset> presets = pendingExport;
+                    String exportName = pendingExportFileName;
                     pendingExport = null;
+                    pendingExportFileName = null;
                     if (uri != null && presets != null && !presets.isEmpty()) {
-                        writeExport(uri, presets);
+                        writeExport(uri, presets, exportName);
                     }
                 }
         );
@@ -130,15 +158,32 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     }
 
     private void reload() {
-        List<Preset> presets = repository.getPresets();
-        adapter.setPresets(presets);
-        boolean empty = presets.isEmpty();
-        emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
-        list.setVisibility(empty ? View.GONE : View.VISIBLE);
-        if (empty && selectionMode) {
+        allPresets.clear();
+        allPresets.addAll(repository.getPresets());
+        applyFilter();
+        if (allPresets.isEmpty() && selectionMode) {
             setSelectionMode(false);
         }
         updateSelectionSubtitle(adapter.getSelectedCount());
+    }
+
+    /** Applies the search query over the full preset list. */
+    private void applyFilter() {
+        String query = editSearch.getText() == null
+                ? ""
+                : editSearch.getText().toString().trim().toLowerCase(Locale.getDefault());
+        List<Preset> filtered = new ArrayList<>();
+        for (Preset preset : allPresets) {
+            if (TextUtils.isEmpty(query)
+                    || preset.name.toLowerCase(Locale.getDefault()).contains(query)) {
+                filtered.add(preset);
+            }
+        }
+        adapter.setPresets(filtered);
+        boolean noPresets = allPresets.isEmpty();
+        emptyState.setVisibility(noPresets ? View.VISIBLE : View.GONE);
+        textNoResults.setVisibility(!noPresets && filtered.isEmpty() ? View.VISIBLE : View.GONE);
+        list.setVisibility(!noPresets && !filtered.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private boolean onMenuItemClick(MenuItem item) {
@@ -351,11 +396,12 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
             return;
         }
         pendingExport = new ArrayList<>(selected);
-        createDocumentLauncher.launch(fileNameFor(selected));
+        pendingExportFileName = fileNameFor(selected);
+        createDocumentLauncher.launch(pendingExportFileName);
     }
 
-    private void writeExport(Uri uri, List<Preset> presets) {
-        String name = fileName();
+    private void writeExport(Uri uri, List<Preset> presets, String exportName) {
+        String name = exportName == null ? fileName() : exportName;
         try {
             String json = PpqFormat.export(presets);
             try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
@@ -502,7 +548,9 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
                                 getString(R.string.export_all_filename_empty));
                         return;
                     }
-                    sharePresets(presets, safeFileBaseName(base) + PpqFormat.BUNDLE_EXTENSION);
+                    pendingExport = new ArrayList<>(presets);
+                    pendingExportFileName = safeFileBaseName(base) + PpqFormat.BUNDLE_EXTENSION;
+                    createDocumentLauncher.launch(pendingExportFileName);
                 })
                 .show();
     }
@@ -522,9 +570,54 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
             adapter.toggleSelection(preset);
             return;
         }
+        showPresetActionsDialog(preset);
+    }
+
+    /** Double-tap on a preset: same actions as the TalkBack actions menu. */
+    private void showPresetActionsDialog(Preset preset) {
+        CharSequence[] actions = {
+                getString(R.string.action_activate),
+                getString(R.string.edit),
+                getString(R.string.delete)
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(preset.name)
+                .setItems(actions, (dialog, which) -> {
+                    if (which == 0) {
+                        onActivate(preset);
+                    } else if (which == 1) {
+                        openEditor(preset);
+                    } else {
+                        confirmDelete(preset);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void openEditor(Preset preset) {
         Intent intent = new Intent(this, PresetEditorActivity.class)
                 .putExtra(PresetEditorActivity.EXTRA_PRESET_ID, preset.id);
         startActivity(intent);
+    }
+
+    @Override
+    public void onActivate(Preset preset) {
+        AudioRoute route = AudioRouteManager.getPreferredConnectedRoute(this);
+        repository.rememberDevice(route);
+        repository.assign(route.targetKey(), preset.id);
+        EqualizerService.requestRefresh(this);
+        announceEssential(getString(
+                R.string.preset_activated_format,
+                preset.name,
+                route.displayName(this)
+        ));
+        reload();
+    }
+
+    @Override
+    public void onDelete(Preset preset) {
+        confirmDelete(preset);
     }
 
     @Override

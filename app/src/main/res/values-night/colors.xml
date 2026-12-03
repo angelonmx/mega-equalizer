@@ -26,4 +26,20 @@
     <color name="on_warning_container">#FFDCC1</color>
     <color name="ic_launcher_background">#0B57D0</color>
     <color name="transparent">#00000000</color>
+    <color name="accent_green_primary">#8BDA94</color>
+    <color name="accent_green_on_primary">#00390F</color>
+    <color name="accent_green_primary_container">#005122</color>
+    <color name="accent_green_on_primary_container">#A6F5AD</color>
+    <color name="accent_orange_primary">#FFB59A</color>
+    <color name="accent_orange_on_primary">#5C1900</color>
+    <color name="accent_orange_primary_container">#7A2E08</color>
+    <color name="accent_orange_on_primary_container">#FFDBCC</color>
+    <color name="accent_pink_primary">#FFB1C4</color>
+    <color name="accent_pink_on_primary">#611A37</color>
+    <color name="accent_pink_primary_container">#872643</color>
+    <color name="accent_pink_on_primary_container">#FFD9E1</color>
+    <color name="accent_purple_primary">#DDB7FF</color>
+    <color name="accent_purple_on_primary">#4A1A78</color>
+    <color name="accent_purple_primary_container">#623689</color>
+    <color name="accent_purple_on_primary_container">#F0DBFF</color>
 </resources>

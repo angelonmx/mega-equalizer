@@ -2,8 +2,10 @@ package com.angelonmx.megaequalizer.audio;
 
 import android.content.Context;
 import android.media.audiofx.AudioEffect;
+import android.media.audiofx.BassBoost;
 import android.media.audiofx.DynamicsProcessing;
 import android.media.audiofx.Equalizer;
+import android.media.audiofx.PresetReverb;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.Log;
@@ -44,6 +46,8 @@ public final class EqualizerEngine {
     private int dynamicsBandCount;
     private Equalizer globalEqualizer;
     private int equalizerBandCount;
+    private BassBoost globalBassBoost;
+    private PresetReverb globalReverb;
     private DeviceCategory globalCategory;
     private DeviceCategory failedCategory;
     private String engineLabel = "";
@@ -207,7 +211,7 @@ public final class EqualizerEngine {
                 return;
             }
             sessions.put(sessionId, effect);
-        } else if (!effect.update(preset)) {
+        } else if (!effect.update(sessionId, preset)) {
             effect.release();
             sessions.remove(sessionId);
             SessionEffect replacement = new SessionEffect();
@@ -364,17 +368,18 @@ public final class EqualizerEngine {
                     DynamicsProcessing.EqBand band = new DynamicsProcessing.EqBand(
                             true,
                             frequencies[i],
-                            preset.effectsEnabled ? preset.gains[i] : 0f
+                            preset.equalizerEnabled ? preset.gains[i] : 0f
                     );
                     globalDynamics.setPreEqBandAllChannelsTo(i, band);
                 }
                 globalDynamics.setInputGainAllChannelsTo(
-                        preset.effectsEnabled ? preset.preamp : 0f
+                        preset.equalizerEnabled ? preset.preamp : 0f
                 );
                 globalDynamics.setEnabled(true);
                 if (!isEffectEnabled(globalDynamics)) {
                     return false;
                 }
+                updateGlobalExtras(preset);
                 lastError = "";
                 return true;
             } catch (Throwable error) {
@@ -383,9 +388,68 @@ public final class EqualizerEngine {
             }
         }
         if (globalEqualizer != null) {
-            return applyToEqualizer(globalEqualizer, equalizerBandCount, preset);
+            boolean applied = applyToEqualizer(globalEqualizer, equalizerBandCount, preset);
+            if (applied) {
+                updateGlobalExtras(preset);
+            }
+            return applied;
         }
         return false;
+    }
+
+    /**
+     * Applies the preset's extra effects (bass boost and reverb) to the
+     * global mix. Best-effort: a device without these effects keeps its
+     * equalization untouched.
+     */
+    private void updateGlobalExtras(Preset preset) {
+        if (preset.bassBoostEnabled) {
+            if (globalBassBoost == null) {
+                try {
+                    globalBassBoost = new BassBoost(PRIORITY, 0);
+                } catch (Throwable error) {
+                    Log.w(TAG, "BassBoost global no disponible", error);
+                    globalBassBoost = null;
+                }
+            }
+            if (globalBassBoost != null) {
+                try {
+                    globalBassBoost.setStrength((short) Math.max(0, Math.min(1000, preset.bassBoostStrength)));
+                    globalBassBoost.setEnabled(true);
+                } catch (Throwable error) {
+                    Log.w(TAG, "No se pudo ajustar BassBoost global", error);
+                }
+            }
+        } else if (globalBassBoost != null) {
+            try {
+                globalBassBoost.setEnabled(false);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        if (preset.reverbEnabled && preset.reverbPreset >= 1) {
+            if (globalReverb == null) {
+                try {
+                    globalReverb = new PresetReverb(PRIORITY, 0);
+                } catch (Throwable error) {
+                    Log.w(TAG, "PresetReverb global no disponible", error);
+                    globalReverb = null;
+                }
+            }
+            if (globalReverb != null) {
+                try {
+                    globalReverb.setPreset((short) preset.reverbPreset);
+                    globalReverb.setEnabled(true);
+                } catch (Throwable error) {
+                    Log.w(TAG, "No se pudo ajustar PresetReverb global", error);
+                }
+            }
+        } else if (globalReverb != null) {
+            try {
+                globalReverb.setEnabled(false);
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
@@ -414,11 +478,11 @@ public final class EqualizerEngine {
             eq.setBand(i, new DynamicsProcessing.EqBand(
                     true,
                     frequencies[i],
-                    preset.effectsEnabled ? preset.gains[i] : 0f
+                    preset.equalizerEnabled ? preset.gains[i] : 0f
             ));
         }
         builder.setPreEqAllChannelsTo(eq);
-        builder.setInputGainAllChannelsTo(preset.effectsEnabled ? preset.preamp : 0f);
+        builder.setInputGainAllChannelsTo(preset.equalizerEnabled ? preset.preamp : 0f);
         builder.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(
                 true,
                 true,
@@ -462,7 +526,7 @@ public final class EqualizerEngine {
             short max = range != null && range.length >= 2 ? range[1] : 1500;
             for (short band = 0; band < bandCount; band++) {
                 int centerHz = equalizer.getCenterFreq(band) / 1000;
-                float gain = preset.effectsEnabled
+                float gain = preset.equalizerEnabled
                         ? preset.gainAtFrequency(centerHz) + preset.preamp
                         : 0f;
                 short millibels = (short) Math.round(gain * 100f);
@@ -506,6 +570,18 @@ public final class EqualizerEngine {
             }
         } catch (Throwable ignored) {
         }
+        try {
+            if (globalBassBoost != null) {
+                globalBassBoost.setEnabled(false);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (globalReverb != null) {
+                globalReverb.setEnabled(false);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void releaseGlobal() {
@@ -523,6 +599,20 @@ public final class EqualizerEngine {
             }
             globalEqualizer = null;
         }
+        if (globalBassBoost != null) {
+            try {
+                globalBassBoost.release();
+            } catch (Throwable ignored) {
+            }
+            globalBassBoost = null;
+        }
+        if (globalReverb != null) {
+            try {
+                globalReverb.release();
+            } catch (Throwable ignored) {
+            }
+            globalReverb = null;
+        }
         globalCategory = null;
         dynamicsBandCount = 0;
         equalizerBandCount = 0;
@@ -532,47 +622,108 @@ public final class EqualizerEngine {
     private final class SessionEffect {
         private DynamicsProcessing dynamics;
         private Equalizer equalizer;
+        private BassBoost bassBoost;
+        private PresetReverb reverb;
         private int bandCount;
         private int dynamicsBandCount;
 
         boolean create(int sessionId, Preset preset) {
+            boolean created = false;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 try {
                     dynamics = createDynamics(sessionId, preset);
                     if (dynamics != null) {
                         dynamicsBandCount = preset.gains.length;
-                        return true;
+                        created = true;
                     }
                 } catch (Throwable error) {
                     Log.w(TAG, "DynamicsProcessing de sesión no disponible", error);
                 }
             }
-            try {
-                equalizer = createEqualizer(sessionId, preset);
-                if (equalizer != null) {
-                    bandCount = equalizer.getNumberOfBands();
-                    return true;
+            if (!created) {
+                try {
+                    equalizer = createEqualizer(sessionId, preset);
+                    if (equalizer != null) {
+                        bandCount = equalizer.getNumberOfBands();
+                        created = true;
+                    }
+                } catch (Throwable error) {
+                    Log.w(TAG, "Equalizer de sesión no disponible", error);
                 }
-            } catch (Throwable error) {
-                Log.w(TAG, "Equalizer de sesión no disponible", error);
             }
-            return false;
+            if (created) {
+                updateExtras(sessionId, preset);
+            }
+            return created;
         }
 
-        boolean update(Preset preset) {
+        private void updateExtras(int sessionId, Preset preset) {
+            if (preset.bassBoostEnabled) {
+                if (bassBoost == null) {
+                    try {
+                        bassBoost = new BassBoost(PRIORITY, sessionId);
+                    } catch (Throwable error) {
+                        Log.w(TAG, "BassBoost de sesión no disponible", error);
+                        bassBoost = null;
+                    }
+                }
+                if (bassBoost != null) {
+                    try {
+                        bassBoost.setStrength((short) Math.max(0, Math.min(1000, preset.bassBoostStrength)));
+                        bassBoost.setEnabled(true);
+                    } catch (Throwable error) {
+                        Log.w(TAG, "No se pudo ajustar BassBoost de sesión", error);
+                    }
+                }
+            } else if (bassBoost != null) {
+                try {
+                    bassBoost.setEnabled(false);
+                } catch (Throwable ignored) {
+                }
+            }
+
+            if (preset.reverbEnabled && preset.reverbPreset >= 1) {
+                if (reverb == null) {
+                    try {
+                        reverb = new PresetReverb(PRIORITY, sessionId);
+                    } catch (Throwable error) {
+                        Log.w(TAG, "PresetReverb de sesión no disponible", error);
+                        reverb = null;
+                    }
+                }
+                if (reverb != null) {
+                    try {
+                        reverb.setPreset((short) preset.reverbPreset);
+                        reverb.setEnabled(true);
+                    } catch (Throwable error) {
+                        Log.w(TAG, "No se pudo ajustar PresetReverb de sesión", error);
+                    }
+                }
+            } else if (reverb != null) {
+                try {
+                    reverb.setEnabled(false);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+
+        boolean update(int sessionId, Preset preset) {
+            boolean updated;
             if (dynamics != null) {
-                if (dynamicsBandCount != preset.gains.length) {
+                if (dynamicsBandCount != preset.gains.length
+                        || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
                     return false;
                 }
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-                    return false;
-                }
-                return updateDynamics(preset);
+                updated = updateDynamics(preset);
+            } else if (equalizer != null) {
+                updated = applyToEqualizer(equalizer, bandCount, preset);
+            } else {
+                return false;
             }
-            if (equalizer != null) {
-                return applyToEqualizer(equalizer, bandCount, preset);
+            if (updated) {
+                updateExtras(sessionId, preset);
             }
-            return false;
+            return updated;
         }
 
         @RequiresApi(Build.VERSION_CODES.P)
@@ -585,12 +736,12 @@ public final class EqualizerEngine {
                             new DynamicsProcessing.EqBand(
                                     true,
                                     frequencies[i],
-                                    preset.effectsEnabled ? preset.gains[i] : 0f
+                                    preset.equalizerEnabled ? preset.gains[i] : 0f
                             )
                     );
                 }
                 dynamics.setInputGainAllChannelsTo(
-                        preset.effectsEnabled ? preset.preamp : 0f
+                        preset.equalizerEnabled ? preset.preamp : 0f
                 );
                 dynamics.setEnabled(true);
                 return isEffectEnabled(dynamics);
@@ -612,6 +763,18 @@ public final class EqualizerEngine {
                 }
             } catch (Throwable ignored) {
             }
+            try {
+                if (bassBoost != null) {
+                    bassBoost.setEnabled(false);
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (reverb != null) {
+                    reverb.setEnabled(false);
+                }
+            } catch (Throwable ignored) {
+            }
         }
 
         void release() {
@@ -628,6 +791,20 @@ public final class EqualizerEngine {
                 } catch (Throwable ignored) {
                 }
                 equalizer = null;
+            }
+            if (bassBoost != null) {
+                try {
+                    bassBoost.release();
+                } catch (Throwable ignored) {
+                }
+                bassBoost = null;
+            }
+            if (reverb != null) {
+                try {
+                    reverb.release();
+                } catch (Throwable ignored) {
+                }
+                reverb = null;
             }
         }
     }

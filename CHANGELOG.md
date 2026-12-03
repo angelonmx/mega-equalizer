@@ -2,6 +2,27 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0.9 - 2026-12-03
+
+### Interfaz: sin duplicados y selección de dispositivos más práctica
+
+- Pantalla Dispositivos reorganizada en una sola lista: primero las salidas conectadas (la que está en uso va marcada), luego los Bluetooth vinculados y al final los recordados. Cada fila es un solo elemento accionable con TalkBack.
+- Los presets generales por tipo de salida se eligen desde un solo botón que abre el listado de tipos, en lugar de ocho filas siempre visibles.
+- Elegir un preset ahora pide confirmación con Aceptar, en vez de aplicarse con un solo toque.
+- El editor de presets ya no incluye la sección de dispositivos: las asignaciones se gestionan solo desde la pantalla Dispositivos, y guardar un preset ya no modifica sus asignaciones.
+- Lista de presets: se quita el botón Editar redundante; tocar la tarjeta del preset abre el editor.
+- Ajustes reorganizados por categorías (General, Ecualizador, Apariencia, Actualizaciones y Datos); se quitan los accesos repetidos de Acerca de y del estado de actualizaciones, que siguen disponibles en sus propias pantallas del menú.
+- Exportar todos los presets ahora guarda un archivo de verdad, como la exportación por selección, en lugar de abrir Compartir.
+- Nueva creación de asignaciones paso a paso con "Añadir asignación": primero el tipo de salida, luego el dispositivo (o toda la categoría) y al final el preset, con Guardar.
+- Acciones de TalkBack en presets (Activar, Editar, Eliminar con confirmación) y en cada dispositivo (Cambiar preset, Quitar asignación), disponibles desde el menú de acciones de TalkBack.
+- Nuevas opciones en Ajustes: iniciar el ecualizador al encender el teléfono; tema negro puro (AMOLED) y colores de acento (verde, naranja, rosa, morado); anuncios hablados completos o reducidos. Los guardados, las asignaciones y las descargas completadas siempre se anuncian.
+- El editor de presets ahora trata cada efecto por separado: al crear un preset todo empieza desactivado y cada interruptor (Ecualizador, Refuerzo de graves, Reverberación) muestra solo sus propios ajustes al activarlo. El refuerzo de graves tiene control de intensidad y la reverberación ofrece seis ambientes (salas y salones).
+- Nuevos efectos de audio reales: refuerzo de graves (BassBoost) y reverberación (PresetReverb) por preset, aplicados a la salida principal y a las sesiones de cada app. En dispositivos sin soporte para estos efectos, la ecualización sigue funcionando igual.
+- Vista previa en vivo siempre activa en el editor: cada cambio (bandas, pre-amplificador, efectos) se escucha al momento; al descartar con Atrás vuelve el estado guardado sin guardar nada.
+- Doble toque sobre un preset abre un diálogo con las mismas acciones del menú de TalkBack (Activar, Editar, Eliminar); doble toque sobre una asignación abre Cambiar preset y Quitar asignación, y quitar ahora pide confirmación. "Activar" asigna el preset a la salida en uso.
+- Ajustes: el tema y el color de acento pasan a la categoría General junto a la gestión de permisos; al abrir la app se verifican los permisos necesarios y se ofrece revisarlos si falta alguno; la pantalla Acerca de tiene una cabecera con el icono, el nombre y la versión.
+- Ajustes del ecualizador más configurables: rango de ganancia elegible entre ±6, ±9, ±12 (predeterminado) y ±15 dB, limitado siempre al rango real del dispositivo; botones para restablecer cada efecto por separado en el editor; búsqueda de presets por nombre en la lista.
+
 ## 2.0.8 - 2026-12-03
 
 ### Corrección: varias salidas conectadas a la vez

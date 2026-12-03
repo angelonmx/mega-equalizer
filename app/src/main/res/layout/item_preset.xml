@@ -61,14 +61,6 @@
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/buttonEdit"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="@dimen/touch_target"
-                android:minHeight="@dimen/touch_target"
-                android:text="@string/edit" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonMore"
                 style="@style/Widget.Material3.Button.IconButton"
                 android:layout_width="@dimen/touch_target"

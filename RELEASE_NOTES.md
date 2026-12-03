@@ -1,29 +1,24 @@
-# Mega Equalizer 2.0.8
+# Mega Equalizer 2.0.9
 
-Corrección del manejo de varias salidas de audio conectadas a la vez, para la versión `2.0.8` (`versionCode` `2008`).
+Limpieza de la interfaz para la versión `2.0.9` (`versionCode` `2009`): se quitan elementos duplicados y la elección de dispositivos se vuelve más práctica, conservando todas las funciones.
 
-## Lo que se corrige
+## Lo que cambia
 
-- **Salida principal sin preset**: cuando había varios dispositivos conectados (por ejemplo, audífonos cableados y una bocina Bluetooth con su preset), la app elegía como salida principal la de mayor prioridad aunque no tuviera preset asignado. Al no resolver ningún preset, la ecualización se apagaba por completo, aunque la otra salida sí tuviera el suyo.
-- **Elección con preset**: ahora la salida principal es siempre una salida con preset asignado cuando existe alguna; en caso de empate se usa el orden de prioridad habitual (cableado, USB, Bluetooth, altavoz).
-- **Una sola ruta de referencia**: las sesiones de audio nuevas y las ya activas usan la misma salida principal de la última evaluación, en vez de que cada parte del servicio calcule una ruta distinta.
+- **Dispositivos en una sola lista**: salidas conectadas primero (la que está en uso va marcada), luego Bluetooth vinculados y al final los recordados. Cada fila es un solo elemento accionable con TalkBack, con su estado y su preset actual.
+- **Tipos de salida en un solo lugar**: los presets generales por tipo (altavoz, cableado, Bluetooth, USB, AUX, HDMI, otro, todos) se eligen desde un botón que abre el listado, en lugar de ocho filas siempre visibles.
+- **Confirmación al elegir preset**: el selector ahora tiene Aceptar y Cancelar; ya no se aplica un cambio con un toque accidental.
+- **Editor de presets sin sección de dispositivos**: las asignaciones se gestionan solo desde la pantalla Dispositivos. Guardar un preset ya no modifica sus asignaciones.
+- **Lista de presets**: se quita el botón Editar redundante; tocar la tarjeta abre el editor.
+- **Ajustes por categorías**: General, Ecualizador, Apariencia, Actualizaciones y Datos. Se quitan los accesos que duplicaban las pantallas Acerca de y Actualizaciones del menú.
+- **Exportar todos**: guarda un archivo como la exportación por selección; antes abría Compartir.
+- **Añadir asignación paso a paso**: un botón guía por tres pasos: tipo de salida, dispositivo (o toda la categoría) y preset, con Guardar al final.
+- **Acciones de TalkBack**: en cada preset, Activar, Editar y Eliminar (con confirmación); en cada dispositivo, Cambiar preset y Quitar asignación. Se abren desde el menú de acciones de TalkBack (gesto de tres dedos, luego deslizar arriba/abajo y doble toque).
+- **Más personalización en Ajustes**: interruptor para iniciar el ecualizador al encender el teléfono; tema negro puro (AMOLED); colores de acento (verde, naranja, rosa, morado); y anuncios hablados completos o reducidos. Guardar un preset, crear una asignación y terminar una descarga siempre se anuncian en voz alta.
+- **Efectos por separado en el editor**: al crear un preset todo empieza desactivado; cada interruptor (Ecualizador, Refuerzo de graves, Reverberación) muestra solo sus propios ajustes al activarlo y los oculta al apagarlo. El refuerzo de graves tiene control de intensidad (0-100%) y la reverberación ofrece seis ambientes: sala pequeña, mediana y grande, salón mediano y grande, y placa.
+- **Nuevos efectos de audio reales**: refuerzo de graves y reverberación por preset, aplicados a la salida principal y al audio de cada app. En dispositivos sin soporte para estos efectos, la ecualización sigue funcionando igual.
+- **Vista previa siempre activa**: todo lo que modificas en el editor se escucha al momento; si sales sin guardar, el sonido vuelve al estado guardado.
+- **Doble toque con acciones**: sobre un preset se abre un menú con Activar, Editar y Eliminar (las mismas acciones del menú de TalkBack); sobre una asignación, Cambiar preset y Quitar asignación (con confirmación).
+- **Ajustes más ordenados**: tema y color de acento en la categoría General junto a los permisos; al abrir la app se verifican los permisos necesarios y se ofrece revisarlos si falta alguno; pantalla Acerca de renovada.
+- **Ecualizador más configurable**: rango de ganancia elegible (±6, ±9, ±12 o ±15 dB, según lo que soporte el dispositivo), botón para restablecer cada efecto en el editor y búsqueda de presets por nombre.
 
-Se mantiene el comportamiento de la 2.0.7: el efecto global sigue activo aunque haya presets distintos asignados a varios dispositivos, y la **Cobertura total** permite ecualizar cada sesión según la salida por la que suena.
-
-## APK incluidos
-
-| Archivo | Arquitectura |
-| --- | --- |
-| `mega-equalizer-2.0.8-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
-| `mega-equalizer-2.0.8-armeabi-v7a.apk` | ARM de 32 bits |
-| `mega-equalizer-2.0.8-universal.apk` | ARM64, ARMv7 y x86_64 |
-
-El release incluye además `version.json` con los SHA-256 de los tres APK.
-
-## Verificación de firma
-
-Huella SHA-256 del certificado:
-
-```text
-4E:51:69:88:53:8B:3D:20:A8:FE:9B:F4:0A:14:ED:D4:E2:77:FE:EE:97:27:5A:AC:87:4F:0D:E4:95:57:87:17
-```
+Se mantiene todo lo anterior: presets de 3 a 32 bandas, vista previa al editar, asignaciones por dispositivo, por tipo y por app, respaldo completo, actualizaciones dentro de la app y soporte de TalkBack en toda la interfaz.
