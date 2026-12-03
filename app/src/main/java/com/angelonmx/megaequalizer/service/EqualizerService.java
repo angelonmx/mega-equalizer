@@ -104,6 +104,7 @@ public class EqualizerService extends Service {
     private EqualizerEngine engine;
     private CoverageController coverageController;
     private Preset previewPreset;
+    private AudioRoute currentPrimaryRoute;
     private AudioManager audioManager;
     private boolean foregroundStarted;
     private boolean destroyed;
@@ -387,7 +388,7 @@ public class EqualizerService extends Service {
             if (engine.isGlobalActive()) {
                 return;
             }
-            AudioRoute route = AudioRouteManager.getPreferredConnectedRoute(this);
+            AudioRoute route = primaryRouteOrCurrent();
             Preset preset = previewPreset != null
                     ? previewPreset
                     : repository.resolvePresetForPackage(packageName, route);
@@ -411,7 +412,7 @@ public class EqualizerService extends Service {
         if (engine.isGlobalActive()) {
             return;
         }
-        AudioRoute route = AudioRouteManager.getPreferredConnectedRoute(this);
+        AudioRoute route = primaryRouteOrCurrent();
         Preset preset = previewPreset != null
                 ? previewPreset
                 : repository.resolvePresetForPackage(packageName, route);
@@ -442,7 +443,8 @@ public class EqualizerService extends Service {
         // AudioManager lista dispositivos conectados, no el dispositivo que
         // cada pista está usando. El efecto global mantiene audio procesado;
         // el modo por sesión debe activarse explícitamente para perfiles distintos.
-        AudioRoute primaryRoute = AudioRouteManager.getPreferredConnectedRoute(this);
+        AudioRoute primaryRoute = selectPrimaryRoute(allRoutes, foregroundPackage, perApp);
+        currentPrimaryRoute = primaryRoute;
         Preset primaryPreset = previewPreset != null
                 ? previewPreset
                 : repository.resolvePreset(primaryRoute, foregroundPackage, perApp);
@@ -476,6 +478,42 @@ public class EqualizerService extends Service {
         sendStateBroadcast();
     }
 
+    /**
+     * Elige la salida principal entre las conectadas. Las salidas que
+     * resuelven un preset asignado ganan siempre a las que no tienen
+     * ninguno; los empates se resuelven con la prioridad compartida de
+     * AudioRouteManager. Sin esto, la salida principal era la de mayor
+     * prioridad aunque no tuviera preset, y al no resolver ninguno el
+     * ecualizador se apagaba aunque otra salida conectada sí tuviera
+     * uno asignado.
+     */
+    private AudioRoute selectPrimaryRoute(List<AudioRoute> routes, String foregroundPackage, boolean perApp) {
+        AudioRoute best = null;
+        int bestScore = Integer.MAX_VALUE;
+        for (AudioRoute route : routes) {
+            int score = AudioRouteManager.priorityScore(route);
+            if (previewPreset == null
+                    && repository.resolvePreset(route, foregroundPackage, perApp) == null) {
+                score += 100000;
+            }
+            if (score < bestScore) {
+                bestScore = score;
+                best = route;
+            }
+        }
+        return best == null ? AudioRoute.fallbackSpeaker() : best;
+    }
+
+    /**
+     * La salida principal de la última evaluación, o la ruta preferida si
+     * aún no se ha evaluado. Mantiene coherentes los presets aplicados a
+     * sesiones nuevas con los de la última evaluación.
+     */
+    private AudioRoute primaryRouteOrCurrent() {
+        AudioRoute route = currentPrimaryRoute;
+        return route != null ? route : AudioRouteManager.getPreferredConnectedRoute(this);
+    }
+
     private void updateSessionEffects(List<AudioRoute> allRoutes) {
         if (engine.isGlobalActive()) {
             // El efecto global está activo: las sesiones de reproductores
@@ -489,9 +527,7 @@ public class EqualizerService extends Service {
         if (sessionPackages.isEmpty()) {
             return;
         }
-        AudioRoute primaryRoute = allRoutes.isEmpty()
-                ? null
-                : AudioRouteManager.getPreferredConnectedRoute(this);
+        AudioRoute primaryRoute = primaryRouteOrCurrent();
         for (Map.Entry<Integer, String> entry
                 : new ConcurrentHashMap<>(sessionPackages).entrySet()) {
             Preset appPreset = previewPreset != null

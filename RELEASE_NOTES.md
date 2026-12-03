@@ -1,26 +1,29 @@
-# Mega Equalizer 2.0.7
+# Mega Equalizer 2.0.8
 
-Corrección del enrutamiento y del diagnóstico de audio en Android 5.0 (API 21) a Android 17 (API 37).
+Corrección del manejo de varias salidas de audio conectadas a la vez, para la versión `2.0.8` (`versionCode` `2008`).
 
-## Novedades
+## Lo que se corrige
 
-- **Se mantiene la ecualización global** aunque haya distintos presets asignados a varios dispositivos conectados. La lista de dispositivos no prueba reproducción simultánea ni identifica la salida física de cada pista.
-- **Mejor selección de perfil** al resolver sesiones sin ruta identificable: usa el dispositivo conectado preferido, no el primer elemento arbitrario de la lista.
-- **Detección heredada mejorada** en Android 5.0–5.1: reconoce HDMI y verifica que una interfaz USB de audio tenga un endpoint de reproducción antes de mostrarla como salida.
-- **Estado más preciso**: confirma que el efecto Android esté habilitado y evita indicar que cada salida física está siendo ecualizada cuando el sistema no expone esa información.
-- **Diagnóstico Bluetooth**: aclara que activar «Disable Bluetooth A2DP hardware offload» es la prueba para desactivar el offload A2DP; añade orientación sobre MusicFX, códecs y DAC externos.
-- **Compatibilidad Android 17**: `compileSdk` y `targetSdk` 37.
+- **Salida principal sin preset**: cuando había varios dispositivos conectados (por ejemplo, audífonos cableados y una bocina Bluetooth con su preset), la app elegía como salida principal la de mayor prioridad aunque no tuviera preset asignado. Al no resolver ningún preset, la ecualización se apagaba por completo, aunque la otra salida sí tuviera el suyo.
+- **Elección con preset**: ahora la salida principal es siempre una salida con preset asignado cuando existe alguna; en caso de empate se usa el orden de prioridad habitual (cableado, USB, Bluetooth, altavoz).
+- **Una sola ruta de referencia**: las sesiones de audio nuevas y las ya activas usan la misma salida principal de la última evaluación, en vez de que cada parte del servicio calcule una ruta distinta.
 
-## Límites conocidos
-
-Android vincula los efectos a sesiones de audio, no ofrece a las aplicaciones normales una confirmación fiable de la ruta física de cada pista y obsoletiza el efecto global de sesión 0. Por ello, las asignaciones por dispositivo y la lectura de `getEnabled()` no garantizan procesamiento audible en rutas Bluetooth con offload, USB-DAC, HDMI o salidas directas. El resultado depende del reproductor y del firmware.
+Se mantiene el comportamiento de la 2.0.7: el efecto global sigue activo aunque haya presets distintos asignados a varios dispositivos, y la **Cobertura total** permite ecualizar cada sesión según la salida por la que suena.
 
 ## APK incluidos
 
 | Archivo | Arquitectura |
 | --- | --- |
-| `mega-equalizer-2.0.7-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
-| `mega-equalizer-2.0.7-armeabi-v7a.apk` | ARM de 32 bits |
-| `mega-equalizer-2.0.7-universal.apk` | ARM64, ARMv7 y x86_64 |
+| `mega-equalizer-2.0.8-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
+| `mega-equalizer-2.0.8-armeabi-v7a.apk` | ARM de 32 bits |
+| `mega-equalizer-2.0.8-universal.apk` | ARM64, ARMv7 y x86_64 |
 
 El release incluye además `version.json` con los SHA-256 de los tres APK.
+
+## Verificación de firma
+
+Huella SHA-256 del certificado:
+
+```text
+4E:51:69:88:53:8B:3D:20:A8:FE:9B:F4:0A:14:ED:D4:E2:77:FE:EE:97:27:5A:AC:87:4F:0D:E4:95:57:87:17
+```
