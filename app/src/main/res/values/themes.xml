@@ -25,9 +25,6 @@
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@color/transparent</item>
         <item name="android:navigationBarColor">@color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:fontFamily">sans</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MegaEqualizer.AlertDialog</item>
     </style>
@@ -65,7 +62,6 @@
     <style name="Widget.MegaEqualizer.SectionHeading" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">?attr/colorPrimary</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:accessibilityHeading">true</item>
     </style>
 
     <style name="Widget.MegaEqualizer.Body" parent="TextAppearance.Material3.BodyMedium">

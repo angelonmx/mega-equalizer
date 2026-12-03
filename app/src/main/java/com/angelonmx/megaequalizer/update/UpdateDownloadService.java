@@ -1,5 +1,6 @@
 package com.angelonmx.megaequalizer.update;
 
+import android.Manifest;
 import android.app.DownloadManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -9,6 +10,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.database.Cursor;
 import android.os.Build;
@@ -67,7 +69,22 @@ public class UpdateDownloadService extends Service {
                 handler.postDelayed(this, POLL_INTERVAL_MS);
             }
         }
+
     };
+
+    private void stopForegroundCompat() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
+    }
+
+    private boolean canPostNotifications() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
 
     @Override
     public void onCreate() {
@@ -181,10 +198,12 @@ public class UpdateDownloadService extends Service {
                 total,
                 percent < 0
         );
-        try {
-            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification);
-        } catch (SecurityException error) {
-            Log.w(TAG, "No se pudo actualizar la notificación de progreso", error);
+        if (canPostNotifications()) {
+            try {
+                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification);
+            } catch (SecurityException error) {
+                Log.w(TAG, "No se pudo actualizar la notificación de progreso", error);
+            }
         }
     }
 
@@ -225,9 +244,12 @@ public class UpdateDownloadService extends Service {
         finished = true;
         handler.removeCallbacks(pollRunnable);
         Notification verifying = buildVerifyingNotification();
-        try {
-            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, verifying);
-        } catch (RuntimeException ignored) {
+        if (canPostNotifications()) {
+            try {
+                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, verifying);
+            } catch (SecurityException error) {
+                Log.w(TAG, "No se pudo notificar la verificación", error);
+            }
         }
         new Thread(() -> {
             int result = UpdateDownloadReceiver.processCompletedDownload(
@@ -249,7 +271,7 @@ public class UpdateDownloadService extends Service {
                             getString(R.string.update_download_failed)
                     );
                 }
-                stopForeground(STOP_FOREGROUND_REMOVE);
+                stopForegroundCompat();
                 stopSelf();
             });
         }, "update-download-verify").start();
@@ -265,7 +287,7 @@ public class UpdateDownloadService extends Service {
             );
             UpdateChecker.broadcastReady(this);
         }
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopForegroundCompat();
         stopSelf();
     }
 
@@ -275,7 +297,7 @@ public class UpdateDownloadService extends Service {
         new Thread(() -> {
             UpdateDownloadReceiver.processCompletedDownload(getApplicationContext(), downloadId);
             handler.post(() -> {
-                stopForeground(STOP_FOREGROUND_REMOVE);
+                stopForegroundCompat();
                 stopSelf();
             });
         }, "update-download-failure").start();
@@ -303,7 +325,7 @@ public class UpdateDownloadService extends Service {
                 this,
                 getString(R.string.update_download_cancelled)
         );
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopForegroundCompat();
         stopSelf();
     }
 
@@ -397,7 +419,8 @@ public class UpdateDownloadService extends Service {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return;
         }
-        NotificationManager manager = getSystemService(NotificationManager.class);
+        NotificationManager manager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) {
             return;
         }

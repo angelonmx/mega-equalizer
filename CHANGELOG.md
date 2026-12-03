@@ -2,6 +2,14 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0.8 - 2026-12-03
+
+### Corrección: varias salidas conectadas a la vez
+
+- Se corrige la elección de la salida principal cuando hay varios dispositivos conectados: antes ganaba la salida de mayor prioridad aunque no tuviera preset asignado, y al no resolver ninguno la ecualización se apagaba por completo, aunque otra salida conectada sí tuviera el suyo.
+- Ahora la salida principal es siempre una salida con preset asignado cuando existe alguna; los empates se resuelven con el orden de prioridad habitual (cableado, USB, Bluetooth, altavoz).
+- Las sesiones de audio nuevas y las ya activas usan la misma salida principal de la última evaluación, en lugar de recalcular una ruta distinta en cada punto del servicio.
+
 ## 2.0.5 - 2026-12-01
 
 ### Dispositivos y permisos

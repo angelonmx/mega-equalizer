@@ -8,14 +8,16 @@ import android.os.Build;
 import android.text.TextUtils;
 import android.util.Log;
 
+import androidx.annotation.RequiresApi;
+
 import com.angelonmx.megaequalizer.data.AudioRoute;
 import com.angelonmx.megaequalizer.data.DeviceCategory;
 import com.angelonmx.megaequalizer.data.Preset;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Owns the Android audio effects. It first tries the modern 20-band
@@ -33,10 +35,10 @@ import java.util.Map;
 public final class EqualizerEngine {
 
     private static final String TAG = "EqualizerEngine";
-    private static final int PRIORITY = 0;
+    private static final int PRIORITY = 100;
 
     private final Context context;
-    private final Map<Integer, SessionEffect> sessions = new HashMap<>();
+    private final Map<Integer, SessionEffect> sessions = new ConcurrentHashMap<>();
 
     private DynamicsProcessing globalDynamics;
     private int dynamicsBandCount;
@@ -63,8 +65,9 @@ public final class EqualizerEngine {
     }
 
     public synchronized void applyPreset(Preset preset, AudioRoute route) {
-        currentPreset = preset;
+        currentPreset = normalizePreset(preset);
         currentRoute = route;
+        preset = currentPreset;
         if (preset == null) {
             disableGlobal();
             releaseAllSessions();
@@ -124,6 +127,7 @@ public final class EqualizerEngine {
         if (currentPreset == null || !globalAllowed) {
             return false;
         }
+        currentPreset = normalizePreset(currentPreset);
         boolean changed = false;
         if (controlLost) {
             releaseGlobal();
@@ -140,7 +144,8 @@ public final class EqualizerEngine {
             applyPreset(currentPreset, currentRoute);
             return true;
         }
-        if (!updateGlobalEffect(currentPreset)) {
+        if ((globalDynamics != null && dynamicsBandCount != currentPreset.gains.length)
+                || !updateGlobalEffect(currentPreset)) {
             releaseGlobal();
             failedCategory = null;
             createGlobalEffect(currentRoute == null ? DeviceCategory.OTHER : currentRoute.category);
@@ -150,7 +155,7 @@ public final class EqualizerEngine {
     }
 
     public synchronized boolean isGlobalActive() {
-        return globalDynamics != null || globalEqualizer != null;
+        return isEffectEnabled(globalDynamics) || isEffectEnabled(globalEqualizer);
     }
 
     public synchronized String getEngineLabel() {
@@ -186,7 +191,8 @@ public final class EqualizerEngine {
     }
 
     public synchronized void applyToSession(int sessionId, Preset preset, AudioRoute route) {
-        if (sessionId <= 0) {
+        preset = normalizePreset(preset);
+        if (sessionId < 0) {
             return;
         }
         currentRoute = route;
@@ -227,6 +233,23 @@ public final class EqualizerEngine {
             effect.release();
         }
         sessions.clear();
+    }
+
+    /** Recreates effects after the platform changes the active output route. */
+    public synchronized void releaseForRouteChange() {
+        releaseGlobal();
+        releaseAllSessions();
+        failedCategory = null;
+        engineLabel = "";
+    }
+
+    private static Preset normalizePreset(Preset preset) {
+        if (preset == null) {
+            return null;
+        }
+        Preset normalized = preset.copy();
+        normalized.ensureBandCount(Preset.getBandCount());
+        return normalized;
     }
 
     /**
@@ -306,25 +329,9 @@ public final class EqualizerEngine {
         } catch (Throwable error) {
             Log.w(TAG, "Equalizer global no disponible", error);
         }
-        try {
-            globalEqualizer = new Equalizer(PRIORITY, 0);
-            attachControlListener(globalEqualizer);
-            globalEqualizer.setEnabled(true);
-            equalizerBandCount = globalEqualizer.getNumberOfBands();
-            globalCategory = category;
-            failedCategory = null;
-            engineLabel = context.getString(
-                    com.angelonmx.megaequalizer.R.string.engine_equalizer_format,
-                    equalizerBandCount
-            );
-            lastError = "";
-        } catch (Throwable error) {
-            Log.w(TAG, "No se pudo crear ningún efecto global", error);
-            releaseGlobal();
-            failedCategory = category;
-            engineLabel = context.getString(com.angelonmx.megaequalizer.R.string.engine_session_only);
-            lastError = context.getString(com.angelonmx.megaequalizer.R.string.effect_not_supported);
-        }
+        failedCategory = category;
+        engineLabel = context.getString(com.angelonmx.megaequalizer.R.string.engine_session_only);
+        lastError = context.getString(com.angelonmx.megaequalizer.R.string.effect_not_supported);
     }
 
     private void attachControlListener(AudioEffect effect) {
@@ -350,7 +357,7 @@ public final class EqualizerEngine {
         if (preset == null) {
             return false;
         }
-        if (globalDynamics != null) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && globalDynamics != null) {
             try {
                 float[] frequencies = Preset.getFrequencies(preset.gains.length);
                 for (int i = 0; i < preset.gains.length; i++) {
@@ -359,12 +366,15 @@ public final class EqualizerEngine {
                             frequencies[i],
                             preset.effectsEnabled ? preset.gains[i] : 0f
                     );
-                    globalDynamics.setPostEqBandAllChannelsTo(i, band);
+                    globalDynamics.setPreEqBandAllChannelsTo(i, band);
                 }
                 globalDynamics.setInputGainAllChannelsTo(
                         preset.effectsEnabled ? preset.preamp : 0f
                 );
                 globalDynamics.setEnabled(true);
+                if (!isEffectEnabled(globalDynamics)) {
+                    return false;
+                }
                 lastError = "";
                 return true;
             } catch (Throwable error) {
@@ -378,19 +388,20 @@ public final class EqualizerEngine {
         return false;
     }
 
+    @RequiresApi(Build.VERSION_CODES.P)
     private DynamicsProcessing createDynamics(int sessionId, Preset preset) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || preset == null) {
+        if (preset == null) {
             return null;
         }
         DynamicsProcessing.Config.Builder builder = new DynamicsProcessing.Config.Builder(
                 DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                 2,
-                false,
-                0,
-                false,
-                0,
                 true,
                 preset.gains.length,
+                false,
+                0,
+                false,
+                0,
                 true
         );
         float[] frequencies = Preset.getFrequencies(preset.gains.length);
@@ -406,7 +417,7 @@ public final class EqualizerEngine {
                     preset.effectsEnabled ? preset.gains[i] : 0f
             ));
         }
-        builder.setPostEqAllChannelsTo(eq);
+        builder.setPreEqAllChannelsTo(eq);
         builder.setInputGainAllChannelsTo(preset.effectsEnabled ? preset.preamp : 0f);
         builder.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(
                 true,
@@ -420,6 +431,10 @@ public final class EqualizerEngine {
         ));
         DynamicsProcessing processor = new DynamicsProcessing(PRIORITY, sessionId, builder.build());
         processor.setEnabled(true);
+        if (!isEffectEnabled(processor)) {
+            processor.release();
+            return null;
+        }
         return processor;
     }
 
@@ -455,10 +470,25 @@ public final class EqualizerEngine {
                 equalizer.setBandLevel(band, millibels);
             }
             equalizer.setEnabled(true);
+            if (!isEffectEnabled(equalizer)) {
+                return false;
+            }
             lastError = "";
             return true;
         } catch (Throwable error) {
             Log.w(TAG, "No se pudo aplicar el ecualizador de respaldo", error);
+            return false;
+        }
+    }
+
+    private boolean isEffectEnabled(AudioEffect effect) {
+        if (effect == null) {
+            return false;
+        }
+        try {
+            return effect.getEnabled();
+        } catch (RuntimeException error) {
+            Log.d(TAG, "No se pudo consultar el estado del efecto", error);
             return false;
         }
     }
@@ -503,12 +533,14 @@ public final class EqualizerEngine {
         private DynamicsProcessing dynamics;
         private Equalizer equalizer;
         private int bandCount;
+        private int dynamicsBandCount;
 
         boolean create(int sessionId, Preset preset) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 try {
                     dynamics = createDynamics(sessionId, preset);
                     if (dynamics != null) {
+                        dynamicsBandCount = preset.gains.length;
                         return true;
                     }
                 } catch (Throwable error) {
@@ -529,31 +561,42 @@ public final class EqualizerEngine {
 
         boolean update(Preset preset) {
             if (dynamics != null) {
-                try {
-                    float[] frequencies = Preset.getFrequencies(preset.gains.length);
-                    for (int i = 0; i < preset.gains.length; i++) {
-                        dynamics.setPostEqBandAllChannelsTo(
-                                i,
-                                new DynamicsProcessing.EqBand(
-                                        true,
-                                        frequencies[i],
-                                        preset.effectsEnabled ? preset.gains[i] : 0f
-                                )
-                        );
-                    }
-                    dynamics.setInputGainAllChannelsTo(
-                            preset.effectsEnabled ? preset.preamp : 0f
-                    );
-                    dynamics.setEnabled(true);
-                    return true;
-                } catch (Throwable error) {
+                if (dynamicsBandCount != preset.gains.length) {
                     return false;
                 }
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                    return false;
+                }
+                return updateDynamics(preset);
             }
             if (equalizer != null) {
                 return applyToEqualizer(equalizer, bandCount, preset);
             }
             return false;
+        }
+
+        @RequiresApi(Build.VERSION_CODES.P)
+        private boolean updateDynamics(Preset preset) {
+            try {
+                float[] frequencies = Preset.getFrequencies(preset.gains.length);
+                for (int i = 0; i < preset.gains.length; i++) {
+                    dynamics.setPreEqBandAllChannelsTo(
+                            i,
+                            new DynamicsProcessing.EqBand(
+                                    true,
+                                    frequencies[i],
+                                    preset.effectsEnabled ? preset.gains[i] : 0f
+                            )
+                    );
+                }
+                dynamics.setInputGainAllChannelsTo(
+                        preset.effectsEnabled ? preset.preamp : 0f
+                );
+                dynamics.setEnabled(true);
+                return isEffectEnabled(dynamics);
+            } catch (Throwable error) {
+                return false;
+            }
         }
 
         void disable() {

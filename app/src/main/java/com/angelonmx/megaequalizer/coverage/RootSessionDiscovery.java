@@ -5,7 +5,7 @@ import androidx.annotation.NonNull;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.concurrent.TimeUnit;
+import android.os.SystemClock;
 
 /**
  * Optional root backend. It runs the same {@code dumpsys audio} command
@@ -23,9 +23,19 @@ public final class RootSessionDiscovery {
             process = new ProcessBuilder("su", "-c", "dumpsys audio")
                     .redirectErrorStream(true)
                     .start();
-            boolean finished = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            long deadline = SystemClock.elapsedRealtime() + TIMEOUT_SECONDS * 1000L;
+            boolean finished = false;
+            while (SystemClock.elapsedRealtime() < deadline) {
+                try {
+                    process.exitValue();
+                    finished = true;
+                    break;
+                } catch (IllegalThreadStateException stillRunning) {
+                    Thread.sleep(100L);
+                }
+            }
             if (!finished) {
-                process.destroyForcibly();
+                process.destroy();
                 throw new IOException("root no respondió a tiempo");
             }
             String output;

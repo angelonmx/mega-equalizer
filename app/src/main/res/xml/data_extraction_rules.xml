@@ -3,7 +3,6 @@
     <cloud-backup>
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="mega_update_pending.xml" />
-        <exclude domain="file" path="Download/" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="." />

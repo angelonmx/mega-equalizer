@@ -30,7 +30,9 @@ public final class UpdateNotifications {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return;
         }
-        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        NotificationManager manager = (NotificationManager) context.getSystemService(
+                Context.NOTIFICATION_SERVICE
+        );
         if (manager == null) {
             return;
         }

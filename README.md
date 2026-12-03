@@ -2,7 +2,7 @@
 
 Ecualizador de audio para Android, en español, pensado desde el principio para funcionar con lectores de pantalla como TalkBack. Sin anuncios, sin cuentas y sin recopilación de datos.
 
-Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por aplicación. Si una salida de audio no tiene un preset asignado, la app **no aplica ningún efecto**.
+Mega Equalizer permite asignar perfiles a dispositivos de audio y, de forma opcional, a aplicaciones. La aplicación del efecto depende de las sesiones, rutas y efectos que exponga el firmware Android; las asignaciones no garantizan procesamiento independiente por salida física.
 
 ## Características
 
@@ -10,7 +10,7 @@ Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por a
 - **Presets configurables de 3 a 32 bandas**: 20 Hz a 20 kHz, ganancia de −12,0 dB a +12,0 dB en pasos de 0,5 dB, preamp, plantillas rápidas y controles accesibles.
 - **Importación y exportación `.pbmeq` / `.bpbmeq`**: comparte presets individuales o paquetes, importa archivos compatibles y copia los presets al portapapeles. Los presets antiguos se migran automáticamente.
 - **Respaldo completo `.stnmeq`**: conserva presets, preferencias y asignaciones de dispositivos.
-- **Asignación por salida de audio concreta**:
+- **Perfiles asignables a salidas detectadas**:
   - altavoz del teléfono;
   - auriculares o entrada auxiliar cableados;
   - USB;
@@ -21,9 +21,9 @@ Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por a
 - **Persistencia por dispositivo**: cada asignación guarda el nombre, el tipo, la dirección y los detalles de la salida. El preset se vuelve a aplicar cuando ese dispositivo regresa, aunque esté desconectado durante un tiempo. La pantalla **Dispositivos recordados** permite revisarlos y reasignarlos.
 - **Prioridad clara**: salida concreta → categoría → «Cualquier dispositivo» → sin efecto.
 - **Dispositivos organizados**: salidas conectadas, categorías generales, dispositivos Bluetooth y dispositivos recordados aparecen en grupos separados.
-- **Varias salidas a la vez**: detecta todas las salidas conectadas y aplica a cada una su preset, incluso cuando el equipo reproduce sonido independiente en dos salidas (por ejemplo, altavoz del teléfono y altavoz Bluetooth).
-- **Cobertura global**: el motor principal procesa la mezcla completa de audio, incluidos los canales de accesibilidad y la voz de TalkBack, cuando el fabricante permite efectos globales.
-- **Cobertura total (opcional)**: descubre las sesiones de audio activas mediante ADB inalámbrico local o root y añade un ecualizador propio a llamadas, alarmas, notificaciones y canales que el efecto global deja fuera. Dos modos: **Automático** (global + sesiones de llamada y voz) y **Solo por sesión** (avanzado).
+- **Enrutamiento honesto**: la lista enumera dispositivos conectados, no revela qué salida física usa cada pista. Android asocia `AudioEffect` a sesiones de audio y el efecto global de sesión 0 está obsoleto; una app normal no puede garantizar un ecualizador distinto por cada salida ni procesar rutas directas/offload que el firmware omite.
+- **Efecto global**: usa DynamicsProcessing desde Android 9 o el Equalizer del sistema en Android 5–8.1 cuando el firmware otorga un efecto activo. Se comprueba que el efecto quede habilitado; esto no puede detectar si el hardware lo evita.
+- **Cobertura total (opcional)**: descubre sesiones activas mediante ADB inalámbrico, Shizuku o root y aplica efectos por sesión según la ruta que informa el sistema. Ayuda con aplicaciones compatibles, pero depende de los permisos, del reproductor y del firmware.
 - **Perfiles por aplicación (opcionales y experimentales)**: usan el servicio de accesibilidad para detectar el paquete en primer plano y mantener activo el motor global.
 - **Servicio persistente**: bucle de salud cada 20 segundos, vigilancia desde accesibilidad cada 15 segundos, recuperación tras reinicios y actualizaciones, y reinicio automático si Android lo detiene.
 - **Servicio en primer plano**: muestra el preset activo en una notificación y permite desactivar la ecualización sin abrir la app.
@@ -34,9 +34,15 @@ Mega Equalizer aplica ecualizaciones por dispositivo y, de forma opcional, por a
 
 ## Requisitos
 
-- Android 8.1 (API 27) o superior.
-- La **Cobertura total** por ADB necesita Android 11 o superior para el emparejamiento inalámbrico. En Android 8.1–10 se puede usar root o un puerto 5555 ya autorizado.
+- Android 5.0 (API 21) o superior. En Android 5.0–6.0 la detección de salidas se basa en las API heredadas del sistema y puede no distinguir todas las rutas simultáneas; Android 6.0+ notifica cambios de dispositivos y Android 9+ usa `DynamicsProcessing`.
+- La **Cobertura total** requiere configurar ADB inalámbrico, conceder permiso a Shizuku o usar root. ADB inalámbrico requiere Android 11+; Shizuku también puede iniciarse por los métodos ADB compatibles con el dispositivo.
 - Para instalar actualizaciones descargadas por la app, Android pedirá permitir la instalación de apps desconocidas para Mega Equalizer. La instalación siempre la confirma el usuario; no se puede instalar en silencio sin ser propietario del dispositivo.
+
+## Compatibilidad del audio y diagnóstico
+
+Wavelet documenta que algunos reproductores requieren habilitar su ecualizador del sistema (MusicFX) y que la detección de sesiones puede depender del reproductor y del fabricante. Para Bluetooth, prueba activar **“Disable Bluetooth A2DP hardware offload”** en Opciones de desarrollador (esa opción desactiva el offload A2DP); si sigue sin cambiar, prueba 48 kHz o SBC. Algunos DAC externos y las rutas directas pueden no aceptar efectos del sistema. Android 15+ también tiene diferencias de implementación AIDL HAL entre fabricantes.
+
+Referencias: [AudioEffect de Android](https://developer.android.com/reference/android/media/audiofx/AudioEffect) · [Wavelet: configuración del reproductor](https://pittvandewitt.github.io/Wavelet/Configuration/) · [Wavelet: ajustes y detección de sesiones](https://pittvandewitt.github.io/Wavelet/Settings/) · [Wavelet: solución de problemas Bluetooth/DAC](https://pittvandewitt.github.io/Wavelet/Troubleshooting/).
 
 ## Instalación
 
@@ -44,9 +50,9 @@ Descarga el APK desde la página de [Releases](https://github.com/angelonmx/mega
 
 | Archivo | Arquitectura | Cuándo usarlo |
 | --- | --- | --- |
-| `mega-equalizer-2.0.5-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
-| `mega-equalizer-2.0.5-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
-| `mega-equalizer-2.0.5-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
+| `mega-equalizer-2.0.8-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
+| `mega-equalizer-2.0.8-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
+| `mega-equalizer-2.0.8-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
 
 Puedes consultar la arquitectura de tu teléfono en **Ajustes → Acerca del teléfono → Información del procesador**, o instalar la versión universal.
 
@@ -77,7 +83,7 @@ Todos los APK publicados se firman con la misma clave. Huella SHA-256 del certif
 También puedes comprobarlo con Android SDK Build Tools:
 
 ```bash
-apksigner verify --print-certs mega-equalizer-2.0.5-arm64-v8a.apk
+apksigner verify --print-certs mega-equalizer-2.0.8-arm64-v8a.apk
 ```
 
 ## Primeros pasos
@@ -120,7 +126,7 @@ El servicio de accesibilidad solo recibe el nombre del paquete de la ventana act
 
 Mega Equalizer intenta, en este orden:
 
-1. **DynamicsProcessing** global de 20 bandas (Android 9+);
+1. **DynamicsProcessing** global con el número de bandas configurado (3–32, Android 9+);
 2. **Equalizer** del sistema Android sobre la mezcla global;
 3. efectos de sesión para reproductores que abren sesiones de efectos de audio compatibles.
 

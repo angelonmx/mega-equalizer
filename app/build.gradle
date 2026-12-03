@@ -23,12 +23,12 @@ def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAl
 
 android {
     namespace 'com.angelonmx.megaequalizer'
-    compileSdk 36
+    compileSdk 37
 
     defaultConfig {
         applicationId 'com.angelonmx.megaequalizer'
-        minSdk 27
-        targetSdk 36
+        minSdk 21
+        targetSdk 37
         versionCode appVersionCode
         versionName appVersionName
 
@@ -106,7 +106,7 @@ android {
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
-    implementation 'androidx.core:core:1.18.0'
+    implementation 'androidx.core:core:1.15.0'
     implementation 'androidx.recyclerview:recyclerview:1.2.1'
     implementation 'com.google.android.material:material:1.13.0'
     implementation 'com.github.MuntashirAkon:libadb-android:3.1.1'

@@ -1,23 +1,22 @@
-# Mega Equalizer 2.0.5
+# Mega Equalizer 2.0.8
 
-Mejoras de navegación, asignación de salidas y gestión de permisos para la versión `2.0.5` (`versionCode` `2005`).
+Corrección del manejo de varias salidas de audio conectadas a la vez, para la versión `2.0.8` (`versionCode` `2008`).
 
-## Lo más importante
+## Lo que se corrige
 
-- **Edición y motor multibanda**: presets configurables de 3 a 32 bandas, previsualización temporal en tiempo real y asignación por salida.
-- **Presets y respaldos**: intercambio individual `.pbmeq`, paquetes `.bpbmeq`, respaldo total `.stnmeq`, compartir y copiar presets.
-- **Inicio y dispositivos**: inicio simplificado con estado de servicio y presets por salida; dispositivos agrupados por tipo, con Bluetooth general e individual.
-- **Permisos**: pantalla centralizada con estado y acceso a los ajustes del sistema; notificaciones y Bluetooth se solicitan al primer inicio cuando corresponde.
-- **Ajustes**: control del servicio, selección de bandas, configuración de efectos y respaldo completo de presets, ajustes y asignaciones.
-- **Actualizaciones accesibles**: arquitectura, changelog y progreso de descarga visibles; el diálogo permanece abierto hasta ofrecer la instalación.
+- **Salida principal sin preset**: cuando había varios dispositivos conectados (por ejemplo, audífonos cableados y una bocina Bluetooth con su preset), la app elegía como salida principal la de mayor prioridad aunque no tuviera preset asignado. Al no resolver ningún preset, la ecualización se apagaba por completo, aunque la otra salida sí tuviera el suyo.
+- **Elección con preset**: ahora la salida principal es siempre una salida con preset asignado cuando existe alguna; en caso de empate se usa el orden de prioridad habitual (cableado, USB, Bluetooth, altavoz).
+- **Una sola ruta de referencia**: las sesiones de audio nuevas y las ya activas usan la misma salida principal de la última evaluación, en vez de que cada parte del servicio calcule una ruta distinta.
+
+Se mantiene el comportamiento de la 2.0.7: el efecto global sigue activo aunque haya presets distintos asignados a varios dispositivos, y la **Cobertura total** permite ecualizar cada sesión según la salida por la que suena.
 
 ## APK incluidos
 
 | Archivo | Arquitectura |
 | --- | --- |
-| `mega-equalizer-2.0.5-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
-| `mega-equalizer-2.0.5-armeabi-v7a.apk` | ARM de 32 bits |
-| `mega-equalizer-2.0.5-universal.apk` | ARM64, ARMv7 y x86_64 |
+| `mega-equalizer-2.0.8-arm64-v8a.apk` | ARM de 64 bits (recomendado) |
+| `mega-equalizer-2.0.8-armeabi-v7a.apk` | ARM de 32 bits |
+| `mega-equalizer-2.0.8-universal.apk` | ARM64, ARMv7 y x86_64 |
 
 El release incluye además `version.json` con los SHA-256 de los tres APK.
 

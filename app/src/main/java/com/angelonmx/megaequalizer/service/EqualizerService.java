@@ -12,8 +12,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
-import android.media.AudioDeviceCallback;
+import android.hardware.usb.UsbManager;
 import android.media.AudioManager;
 import android.media.audiofx.AudioEffect;
 import android.os.Build;
@@ -25,6 +26,7 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.annotation.RequiresApi;
 
 import com.angelonmx.megaequalizer.MainActivity;
 import com.angelonmx.megaequalizer.R;
@@ -39,10 +41,10 @@ import com.angelonmx.megaequalizer.util.AccessibilityUtils;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Foreground service that keeps the audio effects and device profiles alive. */
 public class EqualizerService extends Service {
@@ -66,7 +68,7 @@ public class EqualizerService extends Service {
     private static volatile EqualizerService instance;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Map<Integer, String> sessionPackages = new HashMap<>();
+    private final Map<Integer, String> sessionPackages = new ConcurrentHashMap<>();
     private final Runnable evaluateRunnable = this::evaluateAndApply;
     private final Runnable healthRunnable = new Runnable() {
         @Override
@@ -79,7 +81,7 @@ public class EqualizerService extends Service {
                 if (repository.isEnabled() || previewPreset != null) {
                     boolean changed = engine.ensureApplied();
                     if (changed) {
-                        AudioRoute route = AudioRouteManager.getCurrentRoute(EqualizerService.this);
+                        AudioRoute route = AudioRouteManager.getPreferredConnectedRoute(EqualizerService.this);
                         repository.updateServiceStatus(
                                 true,
                                 engine.getCurrentPreset(),
@@ -90,6 +92,7 @@ public class EqualizerService extends Service {
                         sendStateBroadcast();
                     }
                 }
+
             } catch (Throwable error) {
                 Log.w(TAG, "La comprobación periódica del motor falló", error);
             }
@@ -101,26 +104,17 @@ public class EqualizerService extends Service {
     private EqualizerEngine engine;
     private CoverageController coverageController;
     private Preset previewPreset;
+    private AudioRoute currentPrimaryRoute;
     private AudioManager audioManager;
     private boolean foregroundStarted;
     private boolean destroyed;
 
-    private final AudioDeviceCallback deviceCallback = new AudioDeviceCallback() {
-        @Override
-        public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] addedDevices) {
-            scheduleEvaluate();
-        }
-
-        @Override
-        public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] removedDevices) {
-            scheduleEvaluate();
-        }
-    };
+    private Object audioDeviceCallback;
 
     private final BroadcastReceiver deviceReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            scheduleEvaluate();
+            handleAudioDevicesChanged();
         }
     };
 
@@ -132,6 +126,7 @@ public class EqualizerService extends Service {
                 if (key.equals(PresetRepository.KEY_ENABLED)
                         || key.equals(PresetRepository.KEY_PRESETS)
                         || key.equals(PresetRepository.KEY_ASSIGNMENTS)
+                        || key.equals(PresetRepository.KEY_BAND_COUNT)
                         || key.equals(PresetRepository.KEY_APP_OVERRIDES)
                         || key.equals(PresetRepository.KEY_PER_APP_ENABLED)
                         || key.equals(PresetRepository.KEY_FOREGROUND_PACKAGE)
@@ -247,13 +242,21 @@ public class EqualizerService extends Service {
         coverageController.start();
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         createNotificationChannel();
-        if (audioManager != null) {
-            audioManager.registerAudioDeviceCallback(deviceCallback, handler);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioManager != null) {
+            audioDeviceCallback = Api23AudioDeviceCallback.register(
+                    audioManager,
+                    handler,
+                    this::handleAudioDevicesChanged
+            );
         }
         IntentFilter deviceFilter = new IntentFilter();
         deviceFilter.addAction(AudioManager.ACTION_HEADSET_PLUG);
+        deviceFilter.addAction(AudioManager.ACTION_HDMI_AUDIO_PLUG);
+        deviceFilter.addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         deviceFilter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
         deviceFilter.addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
+        deviceFilter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
+        deviceFilter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
         try {
             ContextCompat.registerReceiver(
                     this,
@@ -327,11 +330,13 @@ public class EqualizerService extends Service {
         boolean shouldRestart = repository != null && repository.isEnabled();
         destroyed = true;
         handler.removeCallbacksAndMessages(null);
-        if (audioManager != null) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                && audioManager != null && audioDeviceCallback != null) {
             try {
-                audioManager.unregisterAudioDeviceCallback(deviceCallback);
+                Api23AudioDeviceCallback.unregister(audioManager, audioDeviceCallback);
             } catch (RuntimeException ignored) {
             }
+            audioDeviceCallback = null;
         }
         try {
             unregisterReceiver(deviceReceiver);
@@ -368,7 +373,7 @@ public class EqualizerService extends Service {
             return;
         }
         int sessionId = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0);
-        if (sessionId <= 0) {
+        if (sessionId < 0) {
             return;
         }
         boolean open;
@@ -383,7 +388,7 @@ public class EqualizerService extends Service {
             if (engine.isGlobalActive()) {
                 return;
             }
-            AudioRoute route = AudioRouteManager.getCurrentRoute(this);
+            AudioRoute route = primaryRouteOrCurrent();
             Preset preset = previewPreset != null
                     ? previewPreset
                     : repository.resolvePresetForPackage(packageName, route);
@@ -395,7 +400,7 @@ public class EqualizerService extends Service {
     }
 
     public void handleEffectSession(int sessionId, String packageName, boolean open) {
-        if (sessionId <= 0) {
+        if (sessionId < 0) {
             return;
         }
         if (!open) {
@@ -407,7 +412,7 @@ public class EqualizerService extends Service {
         if (engine.isGlobalActive()) {
             return;
         }
-        AudioRoute route = AudioRouteManager.getCurrentRoute(this);
+        AudioRoute route = primaryRouteOrCurrent();
         Preset preset = previewPreset != null
                 ? previewPreset
                 : repository.resolvePresetForPackage(packageName, route);
@@ -435,37 +440,17 @@ public class EqualizerService extends Service {
         boolean perApp = repository.isPerAppEnabled() && accessibilityEnabled;
         String foregroundPackage = perApp ? repository.getForegroundPackage() : "";
 
-        // Resolver el preset de cada salida. Cuando hay varias salidas con
-        // presets diferentes (sonido independiente de Samsung), no se puede
-        // usar el efecto global de sesión 0 porque afectaría a todas las
-        // salidas por igual. En ese caso se desactiva el global y se confía
-        // en efectos por sesión (CoverageController y AudioEffectSessionReceiver).
-        AudioRoute primaryRoute = allRoutes.get(0);
+        // AudioManager lista dispositivos conectados, no el dispositivo que
+        // cada pista está usando. El efecto global mantiene audio procesado;
+        // el modo por sesión debe activarse explícitamente para perfiles distintos.
+        AudioRoute primaryRoute = selectPrimaryRoute(allRoutes, foregroundPackage, perApp);
+        currentPrimaryRoute = primaryRoute;
         Preset primaryPreset = previewPreset != null
                 ? previewPreset
                 : repository.resolvePreset(primaryRoute, foregroundPackage, perApp);
 
-        boolean multiOutputDifferentPresets = false;
-        if (allRoutes.size() > 1) {
-            for (int i = 1; i < allRoutes.size(); i++) {
-                Preset other = previewPreset != null
-                        ? previewPreset
-                        : repository.resolvePreset(allRoutes.get(i), foregroundPackage, perApp);
-                if (!presetsEqual(primaryPreset, other)) {
-                    multiOutputDifferentPresets = true;
-                    break;
-                }
-            }
-        }
-
-        if (multiOutputDifferentPresets && !repository.isSessionOnlyCoverage()) {
-            // Desactivar el efecto global para evitar doble ecualización;
-            // cada salida se ecualiza mediante efectos por sesión.
-            engine.setGlobalAllowed(false);
-        } else {
-            engine.setGlobalAllowed(!repository.isSessionOnlyCoverage());
-            engine.applyPreset(primaryPreset, primaryRoute);
-        }
+        engine.setGlobalAllowed(!repository.isSessionOnlyCoverage());
+        engine.applyPreset(primaryPreset, primaryRoute);
 
         String engineLabel = primaryPreset == null ? "" : engine.getEngineLabel();
         String error = primaryPreset == null ? "" : engine.getLastError();
@@ -478,10 +463,14 @@ public class EqualizerService extends Service {
         repository.updateServiceStatus(true, primaryPreset, primaryRoute, engineLabel, error);
         Notification notification = buildNotification(null);
         if (foregroundStarted) {
-            try {
-                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification);
-            } catch (RuntimeException notificationError) {
-                Log.w(TAG, "No se pudo actualizar la notificación del servicio", notificationError);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                    || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED) {
+                try {
+                    NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification);
+                } catch (RuntimeException notificationError) {
+                    Log.w(TAG, "No se pudo actualizar la notificación del servicio", notificationError);
+                }
             }
         } else {
             startForegroundSafely(notification);
@@ -489,14 +478,40 @@ public class EqualizerService extends Service {
         sendStateBroadcast();
     }
 
-    private static boolean presetsEqual(Preset a, Preset b) {
-        if (a == null && b == null) {
-            return true;
+    /**
+     * Elige la salida principal entre las conectadas. Las salidas que
+     * resuelven un preset asignado ganan siempre a las que no tienen
+     * ninguno; los empates se resuelven con la prioridad compartida de
+     * AudioRouteManager. Sin esto, la salida principal era la de mayor
+     * prioridad aunque no tuviera preset, y al no resolver ninguno el
+     * ecualizador se apagaba aunque otra salida conectada sí tuviera
+     * uno asignado.
+     */
+    private AudioRoute selectPrimaryRoute(List<AudioRoute> routes, String foregroundPackage, boolean perApp) {
+        AudioRoute best = null;
+        int bestScore = Integer.MAX_VALUE;
+        for (AudioRoute route : routes) {
+            int score = AudioRouteManager.priorityScore(route);
+            if (previewPreset == null
+                    && repository.resolvePreset(route, foregroundPackage, perApp) == null) {
+                score += 100000;
+            }
+            if (score < bestScore) {
+                bestScore = score;
+                best = route;
+            }
         }
-        if (a == null || b == null) {
-            return false;
-        }
-        return a.id.equals(b.id);
+        return best == null ? AudioRoute.fallbackSpeaker() : best;
+    }
+
+    /**
+     * La salida principal de la última evaluación, o la ruta preferida si
+     * aún no se ha evaluado. Mantiene coherentes los presets aplicados a
+     * sesiones nuevas con los de la última evaluación.
+     */
+    private AudioRoute primaryRouteOrCurrent() {
+        AudioRoute route = currentPrimaryRoute;
+        return route != null ? route : AudioRouteManager.getPreferredConnectedRoute(this);
     }
 
     private void updateSessionEffects(List<AudioRoute> allRoutes) {
@@ -512,8 +527,9 @@ public class EqualizerService extends Service {
         if (sessionPackages.isEmpty()) {
             return;
         }
-        AudioRoute primaryRoute = allRoutes.isEmpty() ? null : allRoutes.get(0);
-        for (Map.Entry<Integer, String> entry : new HashMap<>(sessionPackages).entrySet()) {
+        AudioRoute primaryRoute = primaryRouteOrCurrent();
+        for (Map.Entry<Integer, String> entry
+                : new ConcurrentHashMap<>(sessionPackages).entrySet()) {
             Preset appPreset = previewPreset != null
                     ? previewPreset
                     : repository.resolvePresetForPackage(entry.getValue(), primaryRoute);
@@ -527,6 +543,52 @@ public class EqualizerService extends Service {
         }
         handler.removeCallbacks(evaluateRunnable);
         handler.postDelayed(evaluateRunnable, 450L);
+    }
+
+    private void handleAudioDevicesChanged() {
+        if (engine != null) {
+            engine.releaseForRouteChange();
+        }
+        scheduleEvaluate();
+    }
+
+    private void stopForegroundCompat() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.M)
+    private static final class Api23AudioDeviceCallback
+            extends android.media.AudioDeviceCallback {
+
+        private final Runnable onChange;
+
+        private Api23AudioDeviceCallback(Runnable onChange) {
+            this.onChange = onChange;
+        }
+
+        static Object register(AudioManager manager, Handler handler, Runnable onChange) {
+            Api23AudioDeviceCallback callback = new Api23AudioDeviceCallback(onChange);
+            manager.registerAudioDeviceCallback(callback, handler);
+            return callback;
+        }
+
+        static void unregister(AudioManager manager, Object callback) {
+            manager.unregisterAudioDeviceCallback((Api23AudioDeviceCallback) callback);
+        }
+
+        @Override
+        public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] addedDevices) {
+            onChange.run();
+        }
+
+        @Override
+        public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] removedDevices) {
+            onChange.run();
+        }
     }
 
     private void scheduleHealthCheck() {
@@ -549,7 +611,7 @@ public class EqualizerService extends Service {
             repository.updateServiceStatus(false, null, null, "", "");
         }
         sendStateBroadcast();
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopForegroundCompat();
         foregroundStarted = false;
         stopSelf();
     }
@@ -567,7 +629,8 @@ public class EqualizerService extends Service {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return;
         }
-        NotificationManager manager = getSystemService(NotificationManager.class);
+        NotificationManager manager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) {
             return;
         }
@@ -591,7 +654,7 @@ public class EqualizerService extends Service {
             String deviceName = repository.getActiveDeviceName();
             if (presetName == null || presetName.isEmpty()) {
                 if (deviceName == null || deviceName.isEmpty()) {
-                    deviceName = AudioRouteManager.getCurrentRoute(this).displayName(this);
+                    deviceName = AudioRouteManager.getPreferredConnectedRoute(this).displayName(this);
                 }
                 text = getString(R.string.notification_text_no_preset_format, deviceName);
             } else {

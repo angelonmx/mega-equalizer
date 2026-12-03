@@ -136,7 +136,9 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        requestInitialRuntimePermissions();
+        if (requestInitialRuntimePermissions()) {
+            return;
+        }
         if (repository.isEnabled()) {
             EqualizerService.start(this);
         }
@@ -169,7 +171,7 @@ public class MainActivity extends BaseActivity {
         super.onDestroy();
     }
 
-    private void requestInitialRuntimePermissions() {
+    private boolean requestInitialRuntimePermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
@@ -181,12 +183,12 @@ public class MainActivity extends BaseActivity {
                     .putBoolean(KEY_NOTIFICATION_PERMISSION_REQUESTED, true)
                     .apply();
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
-            return;
+            return true;
         }
-        requestBluetoothPermissionIfNeeded();
+        return requestBluetoothPermissionIfNeeded();
     }
 
-    private void requestBluetoothPermissionIfNeeded() {
+    private boolean requestBluetoothPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
                 || ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
                 == PackageManager.PERMISSION_GRANTED
@@ -194,12 +196,13 @@ public class MainActivity extends BaseActivity {
                         KEY_BLUETOOTH_PERMISSION_REQUESTED,
                         false
                 )) {
-            return;
+            return false;
         }
         repository.getPreferences().edit()
                 .putBoolean(KEY_BLUETOOTH_PERMISSION_REQUESTED, true)
                 .apply();
         bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT);
+        return true;
     }
 
     private void updateStatus() {

@@ -31,7 +31,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+          packages: "platform-tools platforms;android-37.0 build-tools;37.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -67,7 +67,7 @@ jobs:
           HAS_SIGNING: ${{ env.HAS_SIGNING }}
         run: |
           set -euo pipefail
-          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           for abi in arm64-v8a armeabi-v7a universal; do
             apk="app/build/outputs/apk/release/app-${abi}-release.apk"
             if [ ! -f "$apk" ]; then

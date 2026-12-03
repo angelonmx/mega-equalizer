@@ -4,13 +4,21 @@ import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.hardware.usb.UsbConstants;
+import android.hardware.usb.UsbDevice;
+import android.hardware.usb.UsbEndpoint;
+import android.hardware.usb.UsbInterface;
+import android.hardware.usb.UsbManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
 import android.text.TextUtils;
 
 import androidx.core.content.ContextCompat;
+import androidx.annotation.RequiresApi;
 
 import com.angelonmx.megaequalizer.R;
 import com.angelonmx.megaequalizer.data.AudioRoute;
@@ -40,12 +48,12 @@ public final class AudioRouteManager {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    public static AudioRoute getCurrentRoute(Context context) {
+    public static AudioRoute getPreferredConnectedRoute(Context context) {
         List<AudioRoute> routes = listConnectedOutputs(context);
         AudioRoute best = null;
         int bestScore = Integer.MAX_VALUE;
         for (AudioRoute route : routes) {
-            int score = DeviceCategory.priority(route.type) * 100 + typeScore(route.type);
+            int score = priorityScore(route);
             if (score < bestScore) {
                 bestScore = score;
                 best = route;
@@ -54,31 +62,23 @@ public final class AudioRouteManager {
         return best == null ? AudioRoute.fallbackSpeaker() : best;
     }
 
+    /**
+     * Deterministic priority score for a route; lower wins. Shared by every
+     * code path that picks a primary output so the choice never depends on
+     * the order in which Android happens to list the connected devices.
+     */
+    public static int priorityScore(AudioRoute route) {
+        return DeviceCategory.priority(route.type) * 100 + typeScore(route.type);
+    }
+
     public static List<AudioRoute> listConnectedOutputs(Context context) {
         List<AudioRoute> result = new ArrayList<>();
         AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         if (audioManager != null) {
-            try {
-                for (AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-                    if (device == null) {
-                        continue;
-                    }
-                    DeviceCategory category = DeviceCategory.fromAudioDeviceType(device.getType());
-                    if (AudioRoute.isVirtualOutputType(device.getType())) {
-                        continue;
-                    }
-                    String name = readProductName(device);
-                    String address = readAddress(device);
-                    if (category == DeviceCategory.BLUETOOTH && TextUtils.isEmpty(name)) {
-                        name = bluetoothName(address);
-                    }
-                    if (TextUtils.isEmpty(name)) {
-                        name = context.getString(category.labelRes);
-                    }
-                    result.add(new AudioRoute(device.getType(), category, name, address, true));
-                }
-            } catch (RuntimeException error) {
-                // Some vendor implementations throw when querying audio devices.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Api23OutputRoutes.append(context, audioManager, result);
+            } else {
+                appendLegacyOutputRoutes(context, audioManager, result);
             }
         }
         if (result.isEmpty()) {
@@ -184,7 +184,9 @@ public final class AudioRouteManager {
                 .get(context).getRememberedRoutes()) {
             String key = route.targetKey();
             if (AudioRoute.isSpecificTarget(key)) {
-                byKey.putIfAbsent(key, route);
+                if (!byKey.containsKey(key)) {
+                    byKey.put(key, route);
+                }
             }
         }
         List<AudioRoute> result = new ArrayList<>(byKey.values());
@@ -206,20 +208,116 @@ public final class AudioRouteManager {
         return context.getString(format, route.name, type);
     }
 
-    private static String readProductName(AudioDeviceInfo device) {
+    private static void appendLegacyOutputRoutes(
+            Context context,
+            AudioManager audioManager,
+            List<AudioRoute> routes
+    ) {
+        boolean wired = false;
+        boolean bluetooth = false;
         try {
-            CharSequence productName = device.getProductName();
-            return productName == null ? "" : productName.toString().trim();
-        } catch (RuntimeException error) {
-            return "";
+            wired = audioManager.isWiredHeadsetOn();
+        } catch (RuntimeException ignored) {
+        }
+        if (hasBluetoothPermission(context)) {
+            try {
+                bluetooth = audioManager.isBluetoothA2dpOn();
+            } catch (RuntimeException ignored) {
+            }
+        }
+        if (wired) {
+            routes.add(new AudioRoute(
+                    android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                    DeviceCategory.WIRED,
+                    context.getString(R.string.output_type_wired_headset),
+                    null,
+                    true
+            ));
+        }
+        if (bluetooth) {
+            routes.add(new AudioRoute(
+                    android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                    DeviceCategory.BLUETOOTH,
+                    context.getString(R.string.device_bluetooth),
+                    null,
+                    true
+            ));
+        }
+        appendLegacyUsbRoutes(context, routes);
+        boolean hdmi = appendLegacyHdmiRoute(context, routes);
+        try {
+            if (!wired && !bluetooth && !hdmi || audioManager.isSpeakerphoneOn()) {
+                routes.add(AudioRoute.fallbackSpeaker());
+            }
+        } catch (RuntimeException ignored) {
+            if (!wired && !bluetooth && !hdmi) {
+                routes.add(AudioRoute.fallbackSpeaker());
+            }
         }
     }
 
-    private static String readAddress(AudioDeviceInfo device) {
+    private static void appendLegacyUsbRoutes(Context context, List<AudioRoute> routes) {
+        UsbManager usbManager = (UsbManager) context.getSystemService(Context.USB_SERVICE);
+        if (usbManager == null) {
+            return;
+        }
         try {
-            return device.getAddress();
-        } catch (RuntimeException error) {
-            return null;
+            for (UsbDevice device : usbManager.getDeviceList().values()) {
+                boolean audioInterface = false;
+                for (int i = 0; i < device.getInterfaceCount(); i++) {
+                    UsbInterface usbInterface = device.getInterface(i);
+                    if (usbInterface.getInterfaceClass() == UsbConstants.USB_CLASS_AUDIO) {
+                        for (int endpointIndex = 0;
+                             endpointIndex < usbInterface.getEndpointCount();
+                             endpointIndex++) {
+                            UsbEndpoint endpoint = usbInterface.getEndpoint(endpointIndex);
+                            if (endpoint.getDirection() == UsbConstants.USB_DIR_OUT) {
+                                audioInterface = true;
+                                break;
+                            }
+                        }
+                        if (audioInterface) {
+                            break;
+                        }
+                    }
+                }
+                if (audioInterface) {
+                    routes.add(new AudioRoute(
+                            AudioDeviceInfo.TYPE_USB_DEVICE,
+                            DeviceCategory.USB,
+                            device.getProductName() == null
+                                    ? context.getString(R.string.device_usb)
+                                    : device.getProductName().toString(),
+                            device.getDeviceName(),
+                            true
+                    ));
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // USB enumeration is best effort on legacy Android releases.
+        }
+    }
+
+    private static boolean appendLegacyHdmiRoute(Context context, List<AudioRoute> routes) {
+        try {
+            Intent stickyIntent = context.registerReceiver(
+                    null,
+                    new IntentFilter(AudioManager.ACTION_HDMI_AUDIO_PLUG)
+            );
+            if (stickyIntent == null
+                    || stickyIntent.getIntExtra(AudioManager.EXTRA_AUDIO_PLUG_STATE, 0) == 0) {
+                return false;
+            }
+            routes.add(new AudioRoute(
+                    AudioDeviceInfo.TYPE_HDMI,
+                    DeviceCategory.HDMI,
+                    context.getString(R.string.device_hdmi),
+                    null,
+                    true
+            ));
+            return true;
+        } catch (RuntimeException ignored) {
+            return false;
         }
     }
 
@@ -259,6 +357,65 @@ public final class AudioRouteManager {
                 return 2;
             default:
                 return 3;
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.M)
+    private static final class Api23OutputRoutes {
+
+        static void append(Context context, AudioManager audioManager, List<AudioRoute> routes) {
+            try {
+                for (android.media.AudioDeviceInfo device
+                        : audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                    if (device == null) {
+                        continue;
+                    }
+                    DeviceCategory category =
+                            DeviceCategory.fromAudioDeviceType(device.getType());
+                    if (AudioRoute.isVirtualOutputType(device.getType())
+                            || category == DeviceCategory.BLUETOOTH
+                            && !hasBluetoothPermission(context)) {
+                        continue;
+                    }
+                    String name = readProductName(device);
+                    String address = readAddress(device);
+                    if (category == DeviceCategory.BLUETOOTH && TextUtils.isEmpty(name)) {
+                        name = bluetoothName(address);
+                    }
+                    if (TextUtils.isEmpty(name)) {
+                        name = context.getString(category.labelRes);
+                    }
+                    routes.add(new AudioRoute(
+                            device.getType(),
+                            category,
+                            name,
+                            address,
+                            true
+                    ));
+                }
+            } catch (RuntimeException error) {
+                // Some vendor implementations throw when querying audio devices.
+            }
+        }
+
+        private static String readProductName(android.media.AudioDeviceInfo device) {
+            try {
+                CharSequence productName = device.getProductName();
+                return productName == null ? "" : productName.toString().trim();
+            } catch (RuntimeException error) {
+                return "";
+            }
+        }
+
+        private static String readAddress(android.media.AudioDeviceInfo device) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                return null;
+            }
+            try {
+                return device.getAddress();
+            } catch (RuntimeException error) {
+                return null;
+            }
         }
     }
 }
