@@ -44,9 +44,9 @@ Descarga el APK desde la página de [Releases](https://github.com/angelonmx/mega
 
 | Archivo | Arquitectura | Cuándo usarlo |
 | --- | --- | --- |
-| `mega-equalizer-2.0.5-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
-| `mega-equalizer-2.0.5-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
-| `mega-equalizer-2.0.5-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
+| `mega-equalizer-2.0.6-arm64-v8a.apk` | ARM de 64 bits | La mayoría de teléfonos actuales |
+| `mega-equalizer-2.0.6-armeabi-v7a.apk` | ARM de 32 bits | Teléfonos antiguos o de gama baja |
+| `mega-equalizer-2.0.6-universal.apk` | ARM64, ARMv7 y x86_64 | Emuladores o si no estás seguro de tu arquitectura |
 
 Puedes consultar la arquitectura de tu teléfono en **Ajustes → Acerca del teléfono → Información del procesador**, o instalar la versión universal.
 
@@ -77,7 +77,7 @@ Todos los APK publicados se firman con la misma clave. Huella SHA-256 del certif
 También puedes comprobarlo con Android SDK Build Tools:
 
 ```bash
-apksigner verify --print-certs mega-equalizer-2.0.5-arm64-v8a.apk
+apksigner verify --print-certs mega-equalizer-2.0.6-arm64-v8a.apk
 ```
 
 ## Primeros pasos
