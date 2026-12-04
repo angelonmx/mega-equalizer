@@ -2,6 +2,14 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0.10 - 2026-12-04
+
+### Corrección: el preset sigue a la salida que está sonando
+
+- La salida principal ahora es la que Android usa de verdad para reproducir medios, no la primera conectada que tenga preset. Un altavoz o auriculares Bluetooth sin preset ya no heredan el preset del altavoz del teléfono: sin preset en la salida en uso, no se aplica ecualización.
+- Si la salida en uso cambia sin conectar ni desconectar nada, el servicio lo detecta en su comprobación periódica y reaplica.
+- No cambia el modo "Sonido de aplicación independiente" de Samsung: el ecualizador global sigue siendo uno solo.
+
 ## 2.0.9 - 2026-12-03
 
 ### Interfaz: sin duplicados y selección de dispositivos más práctica
