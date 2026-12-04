@@ -187,7 +187,6 @@ public class PresetEditorActivity extends BaseActivity {
         findViewById(R.id.buttonResetEqualizer).setOnClickListener(view -> resetEqualizer());
         findViewById(R.id.buttonTemplate).setOnClickListener(view -> showTemplates());
         findViewById(R.id.buttonImportClipboard).setOnClickListener(view -> importFromClipboard());
-        findViewById(R.id.buttonSave).setOnClickListener(view -> savePreset());
         findViewById(R.id.buttonCategoryEqualizer).setOnClickListener(view ->
                 scrollToSection(R.id.switchEqualizer));
 
