@@ -79,6 +79,12 @@ public class EqualizerService extends Service {
 
             try {
                 if (repository.isEnabled() || previewPreset != null) {
+                    AudioRoute activeNow = AudioRouteManager.getPreferredConnectedRoute(EqualizerService.this);
+                    AudioRoute known = currentPrimaryRoute;
+                    if (known != null && !known.targetKey().equals(activeNow.targetKey())) {
+                        // La salida en uso cambió sin aviso de dispositivos.
+                        evaluateAndApply();
+                    }
                     boolean changed = engine.ensureApplied();
                     if (changed) {
                         AudioRoute route = AudioRouteManager.getPreferredConnectedRoute(EqualizerService.this);
@@ -479,29 +485,16 @@ public class EqualizerService extends Service {
     }
 
     /**
-     * Elige la salida principal entre las conectadas. Las salidas que
-     * resuelven un preset asignado ganan siempre a las que no tienen
-     * ninguno; los empates se resuelven con la prioridad compartida de
-     * AudioRouteManager. Sin esto, la salida principal era la de mayor
-     * prioridad aunque no tuviera preset, y al no resolver ninguno el
-     * ecualizador se apagaba aunque otra salida conectada sí tuviera
-     * uno asignado.
+     * La salida principal es la que realmente reproduce el audio. Si no tiene
+     * preset, no se aplica ecualización: ya no se hereda el preset de otra
+     * salida conectada que no está en uso.
      */
     private AudioRoute selectPrimaryRoute(List<AudioRoute> routes, String foregroundPackage, boolean perApp) {
-        AudioRoute best = null;
-        int bestScore = Integer.MAX_VALUE;
-        for (AudioRoute route : routes) {
-            int score = AudioRouteManager.priorityScore(route);
-            if (previewPreset == null
-                    && repository.resolvePreset(route, foregroundPackage, perApp) == null) {
-                score += 100000;
-            }
-            if (score < bestScore) {
-                bestScore = score;
-                best = route;
-            }
-        }
-        return best == null ? AudioRoute.fallbackSpeaker() : best;
+        AudioRoute active = AudioRouteManager.pickPrimary(AudioRouteManager.listActiveOutputs(this));
+        Log.i(TAG, "Ruta activa: " + active.type + " " + active.category
+                + " '" + active.name + "' clave=" + active.targetKey()
+                + " conectadas=" + routes.size());
+        return active;
     }
 
     /**

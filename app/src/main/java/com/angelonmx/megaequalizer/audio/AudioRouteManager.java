@@ -48,18 +48,37 @@ public final class AudioRouteManager {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
+    /**
+     * The output that is actually playing media now. Uses the routing Android
+     * reports for media audio (API 33+) and falls back to the priority order
+     * among connected outputs. It never prefers an output because it has a
+     * preset: the output in use decides, and no preset there means no EQ.
+     */
     public static AudioRoute getPreferredConnectedRoute(Context context) {
-        List<AudioRoute> routes = listConnectedOutputs(context);
-        AudioRoute best = null;
-        int bestScore = Integer.MAX_VALUE;
-        for (AudioRoute route : routes) {
-            int score = priorityScore(route);
-            if (score < bestScore) {
-                bestScore = score;
-                best = route;
+        return pickPrimary(listActiveOutputs(context));
+    }
+
+    /** Picks the highest priority route (lowest score); speaker if the list is empty. */
+    public static AudioRoute pickPrimary(List<AudioRoute> routes) {
+        return RoutePicker.pickPrimary(routes);
+    }
+
+    /**
+     * Outputs that media audio is routed to right now. On API 33+ this asks
+     * AudioManager for the devices that match media attributes; if that is
+     * unavailable or empty, every connected output is returned instead.
+     */
+    public static List<AudioRoute> listActiveOutputs(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            if (audioManager != null) {
+                List<AudioRoute> active = Api33ActiveRoutes.query(context, audioManager);
+                if (!active.isEmpty()) {
+                    return active;
+                }
             }
         }
-        return best == null ? AudioRoute.fallbackSpeaker() : best;
+        return listConnectedOutputs(context);
     }
 
     /**
@@ -68,7 +87,7 @@ public final class AudioRouteManager {
      * the order in which Android happens to list the connected devices.
      */
     public static int priorityScore(AudioRoute route) {
-        return DeviceCategory.priority(route.type) * 100 + typeScore(route.type);
+        return RoutePicker.priorityScore(route);
     }
 
     public static List<AudioRoute> listConnectedOutputs(Context context) {
@@ -340,26 +359,6 @@ public final class AudioRouteManager {
         return "";
     }
 
-    private static int typeScore(int type) {
-        switch (type) {
-            case AudioDeviceInfo.TYPE_WIRED_HEADSET:
-            case AudioDeviceInfo.TYPE_USB_HEADSET:
-            case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
-            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER:
-                return 0;
-            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
-            case AudioDeviceInfo.TYPE_USB_DEVICE:
-            case AudioDeviceInfo.TYPE_BLE_HEADSET:
-                return 1;
-            case AudioDeviceInfo.TYPE_BLUETOOTH_SCO:
-            case AudioDeviceInfo.TYPE_BLE_SPEAKER:
-            case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE:
-                return 2;
-            default:
-                return 3;
-        }
-    }
-
     @RequiresApi(Build.VERSION_CODES.M)
     private static final class Api23OutputRoutes {
 
@@ -370,32 +369,33 @@ public final class AudioRouteManager {
                     if (device == null) {
                         continue;
                     }
-                    DeviceCategory category =
-                            DeviceCategory.fromAudioDeviceType(device.getType());
-                    if (AudioRoute.isVirtualOutputType(device.getType())
-                            || category == DeviceCategory.BLUETOOTH
-                            && !hasBluetoothPermission(context)) {
-                        continue;
+                    AudioRoute route = routeFrom(context, device, true);
+                    if (route != null) {
+                        routes.add(route);
                     }
-                    String name = readProductName(device);
-                    String address = readAddress(device);
-                    if (category == DeviceCategory.BLUETOOTH && TextUtils.isEmpty(name)) {
-                        name = bluetoothName(address);
-                    }
-                    if (TextUtils.isEmpty(name)) {
-                        name = context.getString(category.labelRes);
-                    }
-                    routes.add(new AudioRoute(
-                            device.getType(),
-                            category,
-                            name,
-                            address,
-                            true
-                    ));
                 }
             } catch (RuntimeException error) {
                 // Some vendor implementations throw when querying audio devices.
             }
+        }
+
+        static AudioRoute routeFrom(Context context, android.media.AudioDeviceInfo device,
+                                    boolean requireBluetoothPermission) {
+            DeviceCategory category = DeviceCategory.fromAudioDeviceType(device.getType());
+            if (AudioRoute.isVirtualOutputType(device.getType())
+                    || requireBluetoothPermission && category == DeviceCategory.BLUETOOTH
+                    && !hasBluetoothPermission(context)) {
+                return null;
+            }
+            String name = readProductName(device);
+            String address = readAddress(device);
+            if (category == DeviceCategory.BLUETOOTH && TextUtils.isEmpty(name)) {
+                name = bluetoothName(address);
+            }
+            if (TextUtils.isEmpty(name)) {
+                name = context.getString(category.labelRes);
+            }
+            return new AudioRoute(device.getType(), category, name, address, true);
         }
 
         private static String readProductName(android.media.AudioDeviceInfo device) {
@@ -416,6 +416,33 @@ public final class AudioRouteManager {
             } catch (RuntimeException error) {
                 return null;
             }
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private static final class Api33ActiveRoutes {
+
+        static List<AudioRoute> query(Context context, AudioManager audioManager) {
+            List<AudioRoute> routes = new ArrayList<>();
+            try {
+                android.media.AudioAttributes attributes = new android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build();
+                for (android.media.AudioDeviceInfo device
+                        : audioManager.getAudioDevicesForAttributes(attributes)) {
+                    if (device == null || !device.isSink()) {
+                        continue;
+                    }
+                    AudioRoute route = Api23OutputRoutes.routeFrom(context, device, false);
+                    if (route != null) {
+                        routes.add(route);
+                    }
+                }
+            } catch (RuntimeException error) {
+                // Some vendor implementations throw; the caller falls back.
+            }
+            return routes;
         }
     }
 }

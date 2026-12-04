@@ -70,15 +70,6 @@
                         android:minHeight="@dimen/touch_target"
                         android:text="@string/bands_heading" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/buttonCategoryEffects"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:minHeight="@dimen/touch_target"
-                        android:text="@string/editor_section_effects" />
-
                 </LinearLayout>
 
                 <TextView
@@ -187,86 +178,6 @@
                 </LinearLayout>
 
                 <TextView
-                    android:id="@+id/sectionEffects"
-                    style="@style/Widget.MegaEqualizer.SectionHeading"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_l"
-                    android:text="@string/editor_section_effects" />
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchBassBoost"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/editor_bass_boost_switch" />
-
-                <LinearLayout
-                    android:id="@+id/containerBassBoost"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:id="@+id/textBassBoostValue"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
-                        android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-                    <SeekBar
-                        android:id="@+id/seekBassBoost"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
-                        android:contentDescription="@string/editor_bass_boost_seek_description"
-                        android:max="100"
-                        android:minHeight="@dimen/touch_target" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/buttonResetBassBoost"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="end"
-                        android:minHeight="@dimen/touch_target"
-                        android:text="@string/reset_bass_boost" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchReverb"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/editor_reverb_switch" />
-
-                <LinearLayout
-                    android:id="@+id/containerReverb"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/buttonReverbPreset"
-                        style="@style/Widget.MegaEqualizer.Button.Secondary"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/buttonResetReverb"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="end"
-                        android:layout_marginTop="@dimen/space_xs"
-                        android:minHeight="@dimen/touch_target"
-                        android:text="@string/reset_reverb" />
-                </LinearLayout>
-
-                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_l"
@@ -276,14 +187,6 @@
 
 
 
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/buttonSave"
-                    style="@style/Widget.MegaEqualizer.Button.Primary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_l"
-                    android:text="@string/save_preset" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/buttonDelete"

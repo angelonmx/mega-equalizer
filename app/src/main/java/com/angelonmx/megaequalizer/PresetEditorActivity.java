@@ -114,22 +114,7 @@ public class PresetEditorActivity extends BaseActivity {
     private final List<BandControlView> bandControls = new ArrayList<>();
 
     private MaterialSwitch switchEqualizer;
-    private MaterialSwitch switchBassBoost;
-    private MaterialSwitch switchReverb;
-    private SeekBar seekBassBoost;
-    private TextView textBassBoostValue;
-    private MaterialButton buttonReverbPreset;
-    private int currentReverbPreset = 1;
 
-    private static final int[] REVERB_PRESET_VALUES = {1, 2, 3, 4, 5, 6};
-    private static final int[] REVERB_PRESET_LABELS = {
-            R.string.reverb_preset_small_room,
-            R.string.reverb_preset_medium_room,
-            R.string.reverb_preset_large_room,
-            R.string.reverb_preset_medium_hall,
-            R.string.reverb_preset_large_hall,
-            R.string.reverb_preset_plate
-    };
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -148,8 +133,6 @@ public class PresetEditorActivity extends BaseActivity {
         if (isNew) {
             // Every effect starts deactivated; each switch expands its own settings.
             preset.equalizerEnabled = false;
-            preset.bassBoostEnabled = false;
-            preset.reverbEnabled = false;
         }
         preset.ensureBandCount(repository.getBandCount());
         if (isNew) {
@@ -167,19 +150,8 @@ public class PresetEditorActivity extends BaseActivity {
         }
         editName.setText(preset.name);
         switchEqualizer = findViewById(R.id.switchEqualizer);
-        switchBassBoost = findViewById(R.id.switchBassBoost);
-        switchReverb = findViewById(R.id.switchReverb);
-        seekBassBoost = findViewById(R.id.seekBassBoost);
-        textBassBoostValue = findViewById(R.id.textBassBoostValue);
-        buttonReverbPreset = findViewById(R.id.buttonReverbPreset);
 
         switchEqualizer.setChecked(preset.equalizerEnabled);
-        switchBassBoost.setChecked(preset.bassBoostEnabled);
-        switchReverb.setChecked(preset.reverbEnabled);
-        seekBassBoost.setProgress(preset.bassBoostStrength / 10);
-        currentReverbPreset = preset.reverbPreset >= 1 ? preset.reverbPreset : 1;
-        updateBassBoostLabel();
-        updateReverbButton();
         updateEffectVisibility();
 
         buildControls();
@@ -212,65 +184,11 @@ public class PresetEditorActivity extends BaseActivity {
                 schedulePreview();
             }
         });
-        switchBassBoost.setOnCheckedChangeListener((button, checked) -> {
-            updateEffectVisibility();
-            if (!loading) {
-                dirty = true;
-                announceEffect(getString(R.string.editor_bass_boost_switch), checked);
-                schedulePreview();
-            }
-        });
-        switchReverb.setOnCheckedChangeListener((button, checked) -> {
-            updateEffectVisibility();
-            if (!loading) {
-                dirty = true;
-                announceEffect(getString(R.string.editor_reverb_switch), checked);
-                schedulePreview();
-            }
-        });
-        seekBassBoost.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                updateBassBoostLabel();
-                if (fromUser && !loading) {
-                    dirty = true;
-                    schedulePreview();
-                }
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-                if (!loading) {
-                    announce(getString(R.string.editor_bass_boost_strength_format, seekBar.getProgress()));
-                }
-            }
-        });
-        buttonReverbPreset.setOnClickListener(view -> showReverbPresetPicker());
         findViewById(R.id.buttonResetEqualizer).setOnClickListener(view -> resetEqualizer());
-        findViewById(R.id.buttonResetBassBoost).setOnClickListener(view -> {
-            seekBassBoost.setProgress(50);
-            dirty = true;
-            announce(getString(R.string.effect_reset_format, getString(R.string.editor_bass_boost_switch)));
-            schedulePreview();
-        });
-        findViewById(R.id.buttonResetReverb).setOnClickListener(view -> {
-            currentReverbPreset = 1;
-            updateReverbButton();
-            dirty = true;
-            announce(getString(R.string.effect_reset_format, getString(R.string.editor_reverb_switch)));
-            schedulePreview();
-        });
         findViewById(R.id.buttonTemplate).setOnClickListener(view -> showTemplates());
         findViewById(R.id.buttonImportClipboard).setOnClickListener(view -> importFromClipboard());
-        findViewById(R.id.buttonSave).setOnClickListener(view -> savePreset());
         findViewById(R.id.buttonCategoryEqualizer).setOnClickListener(view ->
                 scrollToSection(R.id.switchEqualizer));
-        findViewById(R.id.buttonCategoryEffects).setOnClickListener(view ->
-                scrollToSection(R.id.sectionEffects));
 
         MaterialButton deleteButton = findViewById(R.id.buttonDelete);
         deleteButton.setVisibility(isNew ? View.GONE : View.VISIBLE);
@@ -312,14 +230,6 @@ public class PresetEditorActivity extends BaseActivity {
         if (equalizerSection != null) {
             equalizerSection.setVisibility(switchEqualizer.isChecked() ? View.VISIBLE : View.GONE);
         }
-        View bassBoostSection = findViewById(R.id.containerBassBoost);
-        if (bassBoostSection != null) {
-            bassBoostSection.setVisibility(switchBassBoost.isChecked() ? View.VISIBLE : View.GONE);
-        }
-        View reverbSection = findViewById(R.id.containerReverb);
-        if (reverbSection != null) {
-            reverbSection.setVisibility(switchReverb.isChecked() ? View.VISIBLE : View.GONE);
-        }
     }
 
     private void announceEffect(String effectName, boolean enabled) {
@@ -328,51 +238,6 @@ public class PresetEditorActivity extends BaseActivity {
                 effectName,
                 enabled ? getString(R.string.yes) : getString(R.string.no)
         ));
-    }
-
-    private void updateBassBoostLabel() {
-        textBassBoostValue.setText(getString(
-                R.string.editor_bass_boost_strength_format,
-                seekBassBoost.getProgress()
-        ));
-    }
-
-    private void updateReverbButton() {
-        buttonReverbPreset.setText(reverbPresetLabel(currentReverbPreset));
-    }
-
-    private String reverbPresetLabel(int value) {
-        for (int i = 0; i < REVERB_PRESET_VALUES.length; i++) {
-            if (REVERB_PRESET_VALUES[i] == value) {
-                return getString(REVERB_PRESET_LABELS[i]);
-            }
-        }
-        return getString(REVERB_PRESET_LABELS[0]);
-    }
-
-    private void showReverbPresetPicker() {
-        String[] labels = new String[REVERB_PRESET_LABELS.length];
-        int checked = 0;
-        for (int i = 0; i < REVERB_PRESET_LABELS.length; i++) {
-            labels[i] = getString(REVERB_PRESET_LABELS[i]);
-            if (REVERB_PRESET_VALUES[i] == currentReverbPreset) {
-                checked = i;
-            }
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.reverb_preset_title)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    currentReverbPreset = REVERB_PRESET_VALUES[which];
-                    updateReverbButton();
-                    dialog.dismiss();
-                    if (!loading) {
-                        dirty = true;
-                        announce(reverbPresetLabel(currentReverbPreset));
-                        schedulePreview();
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
     }
 
     /** Applies the configured ±dB range to every gain control. */
@@ -462,10 +327,6 @@ public class PresetEditorActivity extends BaseActivity {
         preview.preamp = preampControl.getGain();
         preview.effectsEnabled = true;
         preview.equalizerEnabled = switchEqualizer.isChecked();
-        preview.bassBoostEnabled = switchBassBoost.isChecked();
-        preview.bassBoostStrength = seekBassBoost.getProgress() * 10;
-        preview.reverbEnabled = switchReverb.isChecked();
-        preview.reverbPreset = currentReverbPreset;
         for (int band = 0; band < bandControls.size(); band++) {
             preview.gains[band] = bandControls.get(band).getGain();
         }
@@ -589,12 +450,6 @@ public class PresetEditorActivity extends BaseActivity {
         editName.setText(imported.name);
         preampControl.setGain(imported.preamp);
         switchEqualizer.setChecked(imported.equalizerEnabled);
-        switchBassBoost.setChecked(imported.bassBoostEnabled);
-        switchReverb.setChecked(imported.reverbEnabled);
-        seekBassBoost.setProgress(imported.bassBoostStrength / 10);
-        currentReverbPreset = imported.reverbPreset >= 1 ? imported.reverbPreset : 1;
-        updateBassBoostLabel();
-        updateReverbButton();
         updateEffectVisibility();
         for (int band = 0; band < bandControls.size() && band < imported.gains.length; band++) {
             bandControls.get(band).setGain(imported.gains[band]);
@@ -651,10 +506,6 @@ public class PresetEditorActivity extends BaseActivity {
         }
         preset.effectsEnabled = true;
         preset.equalizerEnabled = switchEqualizer.isChecked();
-        preset.bassBoostEnabled = switchBassBoost.isChecked();
-        preset.bassBoostStrength = seekBassBoost.getProgress() * 10;
-        preset.reverbEnabled = switchReverb.isChecked();
-        preset.reverbPreset = currentReverbPreset;
 
         commitSave();
     }

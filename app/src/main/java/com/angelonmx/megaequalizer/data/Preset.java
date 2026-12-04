@@ -58,12 +58,6 @@ public final class Preset {
     public boolean effectsEnabled = true;
     /** Per-effect switches, each with its own settings. Off by default. */
     public boolean equalizerEnabled;
-    public boolean bassBoostEnabled;
-    /** 0..1000, maps to android.media.audiofx.BassBoost strength. */
-    public int bassBoostStrength = 500;
-    public boolean reverbEnabled;
-    /** android.media.audiofx.PresetReverb preset value (1..6). */
-    public int reverbPreset = 1;
     public long updatedAt;
 
     public Preset() {
@@ -119,10 +113,6 @@ public final class Preset {
     public Preset copy() {
         Preset copy = new Preset(id, name, gains, preamp, effectsEnabled);
         copy.equalizerEnabled = equalizerEnabled;
-        copy.bassBoostEnabled = bassBoostEnabled;
-        copy.bassBoostStrength = bassBoostStrength;
-        copy.reverbEnabled = reverbEnabled;
-        copy.reverbPreset = reverbPreset;
         copy.updatedAt = updatedAt;
         return copy;
     }
@@ -205,10 +195,6 @@ public final class Preset {
         object.put("preamp", preamp);
         object.put("effectsEnabled", effectsEnabled);
         object.put("equalizerEnabled", equalizerEnabled);
-        object.put("bassBoostEnabled", bassBoostEnabled);
-        object.put("bassBoostStrength", bassBoostStrength);
-        object.put("reverbEnabled", reverbEnabled);
-        object.put("reverbPreset", reverbPreset);
         object.put("updatedAt", updatedAt);
         JSONArray gainArray = new JSONArray();
         for (float gain : gains) {
@@ -266,10 +252,6 @@ public final class Preset {
 
         Preset preset = new Preset(id, name, gains, preamp, effectsEnabled);
         preset.equalizerEnabled = object.optBoolean("equalizerEnabled", effectsEnabled);
-        preset.bassBoostEnabled = object.optBoolean("bassBoostEnabled", false);
-        preset.bassBoostStrength = object.optInt("bassBoostStrength", 500);
-        preset.reverbEnabled = object.optBoolean("reverbEnabled", false);
-        preset.reverbPreset = object.optInt("reverbPreset", 1);
         preset.updatedAt = object.optLong("updatedAt", System.currentTimeMillis());
         return preset;
     }
