@@ -2,6 +2,14 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0.13 - 2026-12-05
+
+### Mejor compatibilidad con "Sonido de aplicación independiente" de Samsung
+
+- Con ese modo activo, el audio de una app puede salir por otra salida y el ecualizador global no lo alcanza. Para ecualizar la salida Bluetooth en ese modo hay que activar Cobertura total con Shizuku o root: la app aplica entonces un efecto a cada sesión de audio activa, con el preset de la salida donde suena.
+- Sin Cobertura total, el ecualizador solo se aplica a la salida Bluetooth mientras el dispositivo está conectado, no con el sonido de aplicación independiente.
+- Con Cobertura total desactivada, todo funciona igual que en 2.0.12: la salida Bluetooth conectada se sigue ecualizando como antes.
+
 ## 2.0.12 - 2026-12-05
 
 ### Corrección: la salida Bluetooth conectada siempre tiene prioridad
