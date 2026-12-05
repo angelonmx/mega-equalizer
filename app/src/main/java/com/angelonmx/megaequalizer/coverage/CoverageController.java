@@ -70,6 +70,30 @@ public final class CoverageController {
         this.engine = engine;
     }
 
+    /**
+     * With a Bluetooth output connected, the global (session 0) effect does not
+     * reliably reach audio that Android sends to a different output (Samsung
+     * "Separate app sound"). In that case, and only when session discovery is
+     * available, every active playback session gets its own effect instead.
+     */
+    public static boolean useSessionEffectsForBluetooth(
+            @NonNull Context context, @NonNull PresetRepository repository) {
+        if (!repository.isTotalCoverageEnabled()) {
+            return false;
+        }
+        boolean discovery = PresetRepository.COVERAGE_BACKEND_ROOT.equals(repository.getCoverageBackend())
+                || (ShizukuBridge.isAvailable() && ShizukuBridge.hasPermission());
+        if (!discovery) {
+            return false;
+        }
+        for (AudioRoute route : AudioRouteManager.listConnectedOutputs(context)) {
+            if (route.category == com.angelonmx.megaequalizer.data.DeviceCategory.BLUETOOTH) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void start() {
         if (running) {
             requestRefresh();
@@ -152,7 +176,8 @@ public final class CoverageController {
             }
             return;
         }
-        engine.setGlobalAllowed(!repository.isSessionOnlyCoverage());
+        engine.setGlobalAllowed(!(repository.isSessionOnlyCoverage()
+                || useSessionEffectsForBluetooth(context, repository)));
 
         DiscoveryResult discovery;
         try {
@@ -206,7 +231,8 @@ public final class CoverageController {
     }
 
     private void applySessions(@NonNull List<AudioSessionInfo> sessions) {
-        boolean sessionOnly = repository.isSessionOnlyCoverage();
+        boolean sessionOnly = repository.isSessionOnlyCoverage()
+                || useSessionEffectsForBluetooth(context, repository);
         boolean globalActive = engine.isGlobalActive();
         List<AudioRoute> allRoutes = AudioRouteManager.listConnectedOutputs(context);
 
