@@ -2,6 +2,13 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0.12 - 2026-12-05
+
+### Corrección: la salida Bluetooth conectada siempre tiene prioridad
+
+- Si hay una salida Bluetooth conectada, el ecualizador la prioriza y le aplica su preset aunque Android también reproduzca audio por otra salida, como el altavoz del teléfono con "Sonido de aplicación independiente" de Samsung. Antes, al activar esa función el altavoz pasaba a ser la salida en uso y el altavoz Bluetooth dejaba de ecualizarse.
+- Sin Bluetooth conectado, todo sigue igual: decide la salida que está sonando.
+
 ## 2.0.11 - 2026-12-04
 
 ### Corrección: el preset sigue a la salida que está sonando
