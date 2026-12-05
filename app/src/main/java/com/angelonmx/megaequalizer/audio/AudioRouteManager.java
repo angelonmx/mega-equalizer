@@ -69,6 +69,18 @@ public final class AudioRouteManager {
      * unavailable or empty, every connected output is returned instead.
      */
     public static List<AudioRoute> listActiveOutputs(Context context) {
+        // A connected Bluetooth output always wins, even when Android also
+        // routes media to the phone speaker (Samsung independent app sound).
+        List<AudioRoute> bluetooth = new ArrayList<>();
+        for (AudioRoute route : listConnectedOutputs(context)) {
+            if (route.category == DeviceCategory.BLUETOOTH
+                    && route.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+                bluetooth.add(route);
+            }
+        }
+        if (!bluetooth.isEmpty()) {
+            return bluetooth;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
             if (audioManager != null) {
