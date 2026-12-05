@@ -455,7 +455,9 @@ public class EqualizerService extends Service {
                 ? previewPreset
                 : repository.resolvePreset(primaryRoute, foregroundPackage, perApp);
 
-        engine.setGlobalAllowed(!repository.isSessionOnlyCoverage());
+        engine.setGlobalAllowed(!(repository.isSessionOnlyCoverage()
+                || com.angelonmx.megaequalizer.coverage.CoverageController
+                        .useSessionEffectsForBluetooth(this, repository)));
         engine.applyPreset(primaryPreset, primaryRoute);
 
         String engineLabel = primaryPreset == null ? "" : engine.getEngineLabel();
@@ -508,6 +510,12 @@ public class EqualizerService extends Service {
     }
 
     private void updateSessionEffects(List<AudioRoute> allRoutes) {
+        if (com.angelonmx.megaequalizer.coverage.CoverageController
+                .useSessionEffectsForBluetooth(this, repository)) {
+            // El control de cobertura aplica el preset de cada sesión según
+            // la salida donde suena; aquí no se sobrescribe.
+            return;
+        }
         if (engine.isGlobalActive()) {
             // El efecto global está activo: las sesiones de reproductores
             // reciben el ecualizador global. Se liberan las sesiones propias
