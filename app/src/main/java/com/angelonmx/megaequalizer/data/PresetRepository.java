@@ -37,6 +37,7 @@ public final class PresetRepository {
 
     public static final String KEY_PRESETS = "presets_json";
     public static final String KEY_ASSIGNMENTS = "assignments_json";
+    public static final String KEY_VIBRATION = "vibration_targets_json";
     public static final String KEY_APP_OVERRIDES = "app_overrides_json";
     public static final String KEY_BT_NAMES = "bt_names_json";
     public static final String KEY_DEVICE_INFO = "device_info_json";
@@ -453,6 +454,57 @@ public final class PresetRepository {
             }
         }
         writeObject(KEY_ASSIGNMENTS, assignments);
+    }
+
+    // --------------------------------------------------------------- vibración
+
+    /**
+     * Vibración ligada a la salida de audio, igual que el preset: se guarda por
+     * clave de destino (dispositivo concreto, categoría o «cualquier
+     * dispositivo»). Viene apagada de fábrica en todas las salidas.
+     */
+    public synchronized boolean isVibrationEnabled(String targetKey) {
+        if (TextUtils.isEmpty(targetKey)) {
+            return false;
+        }
+        return readObject(KEY_VIBRATION).optBoolean(targetKey, false);
+    }
+
+    public synchronized void setVibrationEnabled(String targetKey, boolean enabled) {
+        if (TextUtils.isEmpty(targetKey)) {
+            return;
+        }
+        JSONObject targets = readObject(KEY_VIBRATION);
+        try {
+            if (enabled) {
+                targets.put(targetKey, true);
+            } else {
+                targets.remove(targetKey);
+            }
+            writeObject(KEY_VIBRATION, targets);
+        } catch (JSONException error) {
+            Log.e(TAG, "No se pudo guardar la vibración de " + targetKey, error);
+        }
+    }
+
+    /**
+     * Resuelve si una salida debe vibrar, con el mismo orden que el preset:
+     * dispositivo concreto, categoría y «cualquier dispositivo». Un altavoz
+     * Bluetooth nunca vibra: el sonido no sale por el teléfono.
+     */
+    public synchronized boolean resolveVibration(AudioRoute route) {
+        if (route == null || route.isBluetooth()) {
+            return false;
+        }
+        JSONObject targets = readObject(KEY_VIBRATION);
+        String specificKey = route.targetKey();
+        if (!specificKey.equals(route.categoryKey()) && targets.optBoolean(specificKey, false)) {
+            return true;
+        }
+        if (targets.optBoolean(route.categoryKey(), false)) {
+            return true;
+        }
+        return targets.optBoolean(DeviceCategory.ALL.targetKey(), false);
     }
 
     public synchronized String getTargetLabel(String targetKey) {

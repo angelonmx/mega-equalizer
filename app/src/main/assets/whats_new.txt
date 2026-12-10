@@ -1,6 +1,6 @@
-Novedades de Mega Equalizer 2.0.5
+Novedades de Mega Equalizer 2.0.14
 
-• Inicio simplificado con el estado del servicio y el preset asignado a cada salida activa.
-• Dispositivos organizados por salidas conectadas, categorías generales, Bluetooth y equipos recordados.
-• Nueva sección de Permisos con estado y acceso a los ajustes del sistema.
-• Solicitud inicial de notificaciones y Bluetooth, con opción de reintentarlo desde Permisos.
+• Vibración por dispositivo: cada salida tiene su casilla "Vibración con este dispositivo" en la pantalla Dispositivos, junto al preset.
+• Viene apagada en todos los dispositivos y se activa solo en los que elijas: altavoz del teléfono o auriculares.
+• Con un altavoz Bluetooth nunca vibra, y durante las llamadas se apaga sola.
+• Usa HapticGenerator de Android 12 o superior; si el teléfono no lo trae, la casilla aparece deshabilitada con la explicación.

@@ -2,6 +2,16 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.0.14 - 2026-12-10
+
+### Vibración ligada al dispositivo de salida
+
+- Nueva casilla **Vibración con este dispositivo** en la pantalla Dispositivos, dentro de las acciones de cada salida (doble toque o menú de acciones de TalkBack). Se guarda por dispositivo, igual que el preset, y viene **apagada en todos**.
+- La vibración sigue al dispositivo que está sonando: se puede encender con el altavoz del teléfono o con auriculares, y queda siempre apagada con un altavoz Bluetooth y durante las llamadas.
+- Usa `HapticGenerator` (Android 12 o superior) sobre la misma sesión global donde vive el ecualizador. Si el teléfono no lo trae, la casilla aparece deshabilitada con su explicación.
+- El efecto se crea solo mientras el interruptor está encendido y se libera al apagarlo o al cerrar el servicio, así que no queda consumiendo batería de fondo.
+- No cambia nada del ecualizador ni de la lógica de presets por dispositivo: esto se suma.
+
 ## 2.0.13 - 2026-12-05
 
 ### Mejor compatibilidad con "Sonido de aplicación independiente" de Samsung

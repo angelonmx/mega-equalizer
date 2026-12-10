@@ -4,6 +4,7 @@ import android.content.Context;
 import android.media.audiofx.AudioEffect;
 import android.media.audiofx.DynamicsProcessing;
 import android.media.audiofx.Equalizer;
+import android.media.audiofx.HapticGenerator;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.Log;
@@ -44,6 +45,8 @@ public final class EqualizerEngine {
     private int dynamicsBandCount;
     private Equalizer globalEqualizer;
     private int equalizerBandCount;
+    private HapticGenerator globalHaptics;
+    private boolean hapticsRequested;
     private DeviceCategory globalCategory;
     private DeviceCategory failedCategory;
     private String engineLabel = "";
@@ -151,6 +154,9 @@ public final class EqualizerEngine {
             createGlobalEffect(currentRoute == null ? DeviceCategory.OTHER : currentRoute.category);
             changed = true;
         }
+        if (hapticsRequested) {
+            setHapticsEnabled(true);
+        }
         return changed;
     }
 
@@ -188,6 +194,7 @@ public final class EqualizerEngine {
         lastError = "";
         failedCategory = null;
         globalAllowed = true;
+        hapticsRequested = false;
     }
 
     public synchronized void applyToSession(int sessionId, Preset preset, AudioRoute route) {
@@ -281,6 +288,89 @@ public final class EqualizerEngine {
 
     public synchronized int getSessionCount() {
         return sessions.size();
+    }
+
+    /**
+     * Indica si este teléfono puede convertir el audio en vibración: hace
+     * falta Android 12 o superior y que el sistema traiga HapticGenerator.
+     */
+    public static boolean isHapticsSupported() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return false;
+        }
+        try {
+            return HapticGenerator.isAvailable();
+        } catch (Throwable error) {
+            Log.w(TAG, "No se pudo consultar HapticGenerator", error);
+            return false;
+        }
+    }
+
+    /**
+     * Crea o libera el HapticGenerator de la sesión global, en la misma cadena
+     * donde vive el efecto del ecualizador. El efecto solo existe mientras el
+     * interruptor está encendido, para no gastar batería.
+     */
+    public synchronized void setHapticsEnabled(boolean enabled) {
+        hapticsRequested = enabled;
+        if (!enabled) {
+            releaseHaptics();
+            return;
+        }
+        if (!isHapticsSupported() || !isGlobalActive()) {
+            releaseHaptics();
+            return;
+        }
+        if (globalHaptics != null) {
+            try {
+                if (!globalHaptics.getEnabled()) {
+                    globalHaptics.setEnabled(true);
+                }
+                return;
+            } catch (Throwable error) {
+                Log.w(TAG, "No se pudo reactivar la vibración", error);
+                releaseHaptics();
+            }
+        }
+        createHaptics();
+    }
+
+    public synchronized boolean isHapticsActive() {
+        return globalHaptics != null;
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private void createHaptics() {
+        try {
+            HapticGenerator generator = HapticGenerator.create(0);
+            if (generator == null) {
+                Log.w(TAG, "HapticGenerator no disponible para la sesión global");
+                return;
+            }
+            generator.setEnabled(true);
+            if (!generator.getEnabled()) {
+                generator.release();
+                return;
+            }
+            globalHaptics = generator;
+        } catch (Throwable error) {
+            Log.w(TAG, "HapticGenerator global no disponible", error);
+        }
+    }
+
+    private void releaseHaptics() {
+        if (globalHaptics == null) {
+            return;
+        }
+        try {
+            globalHaptics.setEnabled(false);
+        } catch (Throwable ignored) {
+        }
+        try {
+            globalHaptics.release();
+        } catch (Throwable ignored) {
+        }
+        globalHaptics = null;
     }
 
     public synchronized boolean hasSession(int sessionId) {
@@ -506,6 +596,7 @@ public final class EqualizerEngine {
             }
         } catch (Throwable ignored) {
         }
+        releaseHaptics();
     }
 
     private void releaseGlobal() {
@@ -527,6 +618,7 @@ public final class EqualizerEngine {
         dynamicsBandCount = 0;
         equalizerBandCount = 0;
         controlLost = false;
+        releaseHaptics();
     }
 
     private final class SessionEffect {
