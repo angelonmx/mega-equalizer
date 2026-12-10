@@ -139,11 +139,15 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
         Preset preset = presets.get(position);
         holder.name.setText(preset.name);
         String preamp = gainText(context, preset.preamp);
-        holder.summary.setText(context.getString(
+        String summary = context.getString(
                 R.string.preset_summary_format,
                 preamp,
                 preset.gains.length
-        ));
+        );
+        if (preset.vibrationEnabled) {
+            summary = summary + " · " + context.getString(R.string.vibration_state_on_short);
+        }
+        holder.summary.setText(summary);
         List<String> labels = new ArrayList<>();
         for (String target : repository.getTargetsForPreset(preset.id)) {
             labels.add(repository.getTargetLabel(target));

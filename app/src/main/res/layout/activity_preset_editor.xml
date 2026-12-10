@@ -177,6 +177,23 @@
                         android:text="@string/reset_equalizer" />
                 </LinearLayout>
 
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchVibration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_l"
+                    android:minHeight="@dimen/touch_target"
+                    android:text="@string/editor_vibration_switch" />
+
+                <TextView
+                    android:id="@+id/textVibrationDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:text="@string/vibration_description"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

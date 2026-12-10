@@ -37,7 +37,6 @@ public final class PresetRepository {
 
     public static final String KEY_PRESETS = "presets_json";
     public static final String KEY_ASSIGNMENTS = "assignments_json";
-    public static final String KEY_VIBRATION = "vibration_targets_json";
     public static final String KEY_APP_OVERRIDES = "app_overrides_json";
     public static final String KEY_BT_NAMES = "bt_names_json";
     public static final String KEY_DEVICE_INFO = "device_info_json";
@@ -101,6 +100,7 @@ public final class PresetRepository {
                 && !preferences.contains(KEY_LAST_RUN_VERSION_CODE)) {
             preferences.edit().putBoolean(KEY_ENABLED, true).apply();
         }
+        migrateVibrationTargets();
     }
 
     public static PresetRepository get(Context context) {
@@ -456,55 +456,54 @@ public final class PresetRepository {
         writeObject(KEY_ASSIGNMENTS, assignments);
     }
 
-    // --------------------------------------------------------------- vibración
+    // ------------------------------------------------- vibración (migración)
+
+    /** Clave de 2.0.14, cuando la vibración se guardaba por salida. Solo se lee para migrar. */
+    private static final String KEY_VIBRATION_LEGACY = "vibration_targets_json";
 
     /**
-     * Vibración ligada a la salida de audio, igual que el preset: se guarda por
-     * clave de destino (dispositivo concreto, categoría o «cualquier
-     * dispositivo»). Viene apagada de fábrica en todas las salidas.
+     * En 2.0.14 la vibración vivía en cada salida; desde 2.0.15 vive dentro de
+     * cada preset. Al arrancar se traslada: la salida que tenía la vibración
+     * encendida se la pasa a su preset asignado y el ajuste viejo se borra.
+     * Se ejecuta una sola vez.
      */
-    public synchronized boolean isVibrationEnabled(String targetKey) {
-        if (TextUtils.isEmpty(targetKey)) {
-            return false;
-        }
-        return readObject(KEY_VIBRATION).optBoolean(targetKey, false);
-    }
-
-    public synchronized void setVibrationEnabled(String targetKey, boolean enabled) {
-        if (TextUtils.isEmpty(targetKey)) {
+    private synchronized void migrateVibrationTargets() {
+        if (!preferences.contains(KEY_VIBRATION_LEGACY)) {
             return;
         }
-        JSONObject targets = readObject(KEY_VIBRATION);
-        try {
-            if (enabled) {
-                targets.put(targetKey, true);
-            } else {
-                targets.remove(targetKey);
+        JSONObject targets = readObject(KEY_VIBRATION_LEGACY);
+        if (targets.length() > 0) {
+            JSONObject assignments = readObject(KEY_ASSIGNMENTS);
+            List<String> presetIds = new ArrayList<>();
+            Iterator<String> keys = targets.keys();
+            while (keys.hasNext()) {
+                String target = keys.next();
+                if (TextUtils.isEmpty(target) || !targets.optBoolean(target, false)) {
+                    continue;
+                }
+                String presetId = assignments.optString(target, "");
+                if (TextUtils.isEmpty(presetId)) {
+                    presetId = assignments.optString(DeviceCategory.ALL.targetKey(), "");
+                }
+                if (!TextUtils.isEmpty(presetId) && !presetIds.contains(presetId)) {
+                    presetIds.add(presetId);
+                }
             }
-            writeObject(KEY_VIBRATION, targets);
-        } catch (JSONException error) {
-            Log.e(TAG, "No se pudo guardar la vibración de " + targetKey, error);
+            if (!presetIds.isEmpty()) {
+                List<Preset> presets = getPresets();
+                boolean changed = false;
+                for (Preset preset : presets) {
+                    if (presetIds.contains(preset.id) && !preset.vibrationEnabled) {
+                        preset.vibrationEnabled = true;
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    writePresets(presets);
+                }
+            }
         }
-    }
-
-    /**
-     * Resuelve si una salida debe vibrar, con el mismo orden que el preset:
-     * dispositivo concreto, categoría y «cualquier dispositivo». Un altavoz
-     * Bluetooth nunca vibra: el sonido no sale por el teléfono.
-     */
-    public synchronized boolean resolveVibration(AudioRoute route) {
-        if (route == null || route.isBluetooth()) {
-            return false;
-        }
-        JSONObject targets = readObject(KEY_VIBRATION);
-        String specificKey = route.targetKey();
-        if (!specificKey.equals(route.categoryKey()) && targets.optBoolean(specificKey, false)) {
-            return true;
-        }
-        if (targets.optBoolean(route.categoryKey(), false)) {
-            return true;
-        }
-        return targets.optBoolean(DeviceCategory.ALL.targetKey(), false);
+        preferences.edit().remove(KEY_VIBRATION_LEGACY).apply();
     }
 
     public synchronized String getTargetLabel(String targetKey) {

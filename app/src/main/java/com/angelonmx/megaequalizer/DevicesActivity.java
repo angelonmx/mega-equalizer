@@ -21,14 +21,12 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.angelonmx.megaequalizer.audio.AudioRouteManager;
-import com.angelonmx.megaequalizer.audio.EqualizerEngine;
 import com.angelonmx.megaequalizer.data.AudioRoute;
 import com.angelonmx.megaequalizer.data.DeviceCategory;
 import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.service.EqualizerService;
 import com.angelonmx.megaequalizer.util.TalkBackActions;
-import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
@@ -216,115 +214,39 @@ public class DevicesActivity extends BaseActivity {
         TextView presetView = row.findViewById(R.id.textOutputPreset);
 
         String assignment = assignmentSummary(target, categoryKey, specific);
-        String summary = getString(R.string.device_row_summary_format, state, assignment);
-        if (isVibrationOn(target, route)) {
-            summary = summary + " · " + getString(R.string.vibration_state_on_short);
-        }
         nameView.setText(name);
-        presetView.setText(summary);
+        presetView.setText(getString(R.string.device_row_summary_format, state, assignment));
         boolean hasDirectAssignment = repository.getAssignedPresetId(target) != null;
-        CharSequence[] actions;
-        Runnable[] handlers;
         if (hasDirectAssignment) {
             // Rows with an assignment behave as assignments: double-tap opens
             // the same actions as the TalkBack actions menu.
-            actions = new CharSequence[]{
-                    getString(R.string.action_change_preset),
-                    vibrationActionLabel(target, route),
-                    getString(R.string.action_remove_assignment)
-            };
-            handlers = new Runnable[]{
-                    () -> showPresetChooser(name, target, specific, route),
-                    () -> showVibrationDialog(name, target, route),
-                    () -> confirmRemoveAssignment(name, target)
-            };
-            row.setContentDescription(name + ". " + summary + ". "
+            row.setContentDescription(name + ". "
+                    + getString(R.string.device_row_summary_format, state, assignment) + ". "
                     + getString(R.string.tap_to_view_actions));
             row.setOnClickListener(view -> showAssignmentActions(name, target, specific, route));
+            TalkBackActions.apply(
+                    row,
+                    new CharSequence[]{
+                            getString(R.string.action_change_preset),
+                            getString(R.string.action_remove_assignment)
+                    },
+                    new Runnable[]{
+                            () -> showPresetChooser(name, target, specific, route),
+                            () -> confirmRemoveAssignment(name, target)
+                    }
+            );
         } else {
-            actions = new CharSequence[]{
-                    getString(R.string.action_change_preset),
-                    vibrationActionLabel(target, route)
-            };
-            handlers = new Runnable[]{
-                    () -> showPresetChooser(name, target, specific, route),
-                    () -> showVibrationDialog(name, target, route)
-            };
-            row.setContentDescription(name + ". " + summary + ". "
+            row.setContentDescription(name + ". "
+                    + getString(R.string.device_row_summary_format, state, assignment) + ". "
                     + getString(R.string.tap_to_choose_preset));
             row.setOnClickListener(view -> showPresetChooser(name, target, specific, route));
+            TalkBackActions.apply(
+                    row,
+                    new CharSequence[]{getString(R.string.action_change_preset)},
+                    new Runnable[]{() -> showPresetChooser(name, target, specific, route)}
+            );
         }
-        TalkBackActions.apply(row, actions, handlers);
         containerDevices.addView(row);
-    }
-
-    /** True cuando la vibración está activa para esta salida. Nunca en Bluetooth. */
-    private boolean isVibrationOn(String target, @Nullable AudioRoute route) {
-        if (route != null && route.isBluetooth()) {
-            return false;
-        }
-        return repository.isVibrationEnabled(target);
-    }
-
-    private String vibrationActionLabel(String target, @Nullable AudioRoute route) {
-        return getString(
-                R.string.vibration_action_format,
-                getString(isVibrationOn(target, route) ? R.string.yes : R.string.no)
-        );
-    }
-
-    /**
-     * Casilla de vibración del dispositivo. Cuando el teléfono no trae
-     * HapticGenerator, o cuando la salida es un altavoz Bluetooth, la casilla
-     * se muestra deshabilitada junto con su explicación.
-     */
-    private void showVibrationDialog(String outputName, String target, @Nullable AudioRoute route) {
-        boolean supported = EqualizerEngine.isHapticsSupported();
-        boolean bluetooth = route != null && route.isBluetooth();
-        boolean available = supported && !bluetooth;
-        float density = getResources().getDisplayMetrics().density;
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int padding = Math.round(24f * density);
-        content.setPadding(padding, padding / 2, padding, 0);
-
-        MaterialCheckBox checkBox = new MaterialCheckBox(this);
-        checkBox.setText(R.string.vibration_switch);
-        checkBox.setChecked(available && repository.isVibrationEnabled(target));
-        checkBox.setEnabled(available);
-        content.addView(checkBox);
-
-        TextView description = new TextView(this);
-        description.setText(bluetooth
-                ? R.string.vibration_bluetooth_disabled
-                : (supported ? R.string.vibration_description : R.string.vibration_not_supported));
-        int textPadding = Math.round(8f * density);
-        description.setPadding(textPadding, textPadding, textPadding, 0);
-        content.addView(description);
-
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.vibration_title_format, outputName))
-                .setView(content)
-                .setNegativeButton(R.string.cancel, null);
-        if (available) {
-            builder.setPositiveButton(R.string.save, (dialog, which) -> {
-                boolean enabled = checkBox.isChecked();
-                if (route != null) {
-                    repository.rememberDevice(route);
-                }
-                repository.setVibrationEnabled(target, enabled);
-                EqualizerService.requestRefresh(this);
-                announceEssential(getString(
-                        enabled
-                                ? R.string.vibration_saved_on_format
-                                : R.string.vibration_saved_off_format,
-                        outputName
-                ));
-                refresh();
-            });
-        }
-        builder.show();
     }
 
     /** Double-tap on an assignment: same actions as the TalkBack actions menu. */
@@ -336,7 +258,6 @@ public class DevicesActivity extends BaseActivity {
     ) {
         CharSequence[] actions = {
                 getString(R.string.action_change_preset),
-                vibrationActionLabel(target, route),
                 getString(R.string.action_remove_assignment)
         };
         new MaterialAlertDialogBuilder(this)
@@ -344,8 +265,6 @@ public class DevicesActivity extends BaseActivity {
                 .setItems(actions, (DialogInterface dialog, int which) -> {
                     if (which == 0) {
                         showPresetChooser(name, target, specific, route);
-                    } else if (which == 1) {
-                        showVibrationDialog(name, target, route);
                     } else {
                         confirmRemoveAssignment(name, target);
                     }

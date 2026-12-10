@@ -1,6 +1,7 @@
-Novedades de Mega Equalizer 2.0.14
+Novedades de Mega Equalizer 2.0.15
 
-• Vibración por dispositivo: cada salida tiene su casilla "Vibración con este dispositivo" en la pantalla Dispositivos, junto al preset.
-• Viene apagada en todos los dispositivos y se activa solo en los que elijas: altavoz del teléfono o auriculares.
-• Con un altavoz Bluetooth nunca vibra, y durante las llamadas se apaga sola.
-• Usa HapticGenerator de Android 12 o superior; si el teléfono no lo trae, la casilla aparece deshabilitada con la explicación.
+• La vibración ahora va dentro de cada preset: casilla "Vibración con este preset" en la configuración del preset, después del ecualizador.
+• Cada preset tiene la suya y viene apagada en todos. Como los presets se asignan a cada salida, la vibración sigue al preset: la de los auriculares puede vibrar y la del altavoz no.
+• Sigue sin vibrar con un altavoz Bluetooth ni durante las llamadas, y usa HapticGenerator de Android 12 o superior. Si el teléfono no lo trae, el interruptor aparece deshabilitado con la explicación.
+• La lista de presets marca "Vibración activada" en los que la tienen encendida.
+• La casilla por dispositivo de la versión anterior ya no está: si la tenías encendida en una salida, se pasa al preset asignado a esa salida.

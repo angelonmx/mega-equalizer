@@ -87,7 +87,7 @@ public class EqualizerService extends Service {
                     }
                     // La vibración también depende del modo de audio (llamadas),
                     // que puede cambiar sin que cambien los dispositivos.
-                    engine.setHapticsEnabled(shouldVibrate(currentPrimaryRoute));
+                    engine.setHapticsEnabled(shouldVibrate(currentPrimaryRoute, currentPrimaryPreset));
                     boolean changed = engine.ensureApplied();
                     if (changed) {
                         AudioRoute route = AudioRouteManager.getPreferredConnectedRoute(EqualizerService.this);
@@ -113,6 +113,7 @@ public class EqualizerService extends Service {
     private EqualizerEngine engine;
     private CoverageController coverageController;
     private Preset previewPreset;
+    private Preset currentPrimaryPreset;
     private AudioRoute currentPrimaryRoute;
     private AudioManager audioManager;
     private boolean foregroundStarted;
@@ -135,7 +136,6 @@ public class EqualizerService extends Service {
                 if (key.equals(PresetRepository.KEY_ENABLED)
                         || key.equals(PresetRepository.KEY_PRESETS)
                         || key.equals(PresetRepository.KEY_ASSIGNMENTS)
-                        || key.equals(PresetRepository.KEY_VIBRATION)
                         || key.equals(PresetRepository.KEY_BAND_COUNT)
                         || key.equals(PresetRepository.KEY_APP_OVERRIDES)
                         || key.equals(PresetRepository.KEY_PER_APP_ENABLED)
@@ -463,9 +463,11 @@ public class EqualizerService extends Service {
                 || com.angelonmx.megaequalizer.coverage.CoverageController
                         .useSessionEffectsForBluetooth(this, repository)));
         engine.applyPreset(primaryPreset, primaryRoute);
-        // La vibración sigue a la salida en uso, nunca en llamadas y siempre
-        // apagada por defecto en cada dispositivo.
-        engine.setHapticsEnabled(shouldVibrate(primaryRoute));
+        currentPrimaryPreset = primaryPreset;
+        // La vibración la decide el preset que suena en esa salida: nunca con
+        // un altavoz Bluetooth, nunca en llamadas y apagada en todos los presets
+        // hasta que se encienda dentro del preset.
+        engine.setHapticsEnabled(shouldVibrate(primaryRoute, primaryPreset));
 
         String engineLabel = primaryPreset == null ? "" : engine.getEngineLabel();
         String error = primaryPreset == null ? "" : engine.getLastError();
@@ -494,14 +496,15 @@ public class EqualizerService extends Service {
     }
 
     /**
-     * La vibración sigue al dispositivo de salida: nunca con un altavoz
-     * Bluetooth ni durante una llamada. Viene apagada en todas las salidas.
+     * La vibración viene dentro del preset que se aplica a la salida en uso:
+     * nunca con un altavoz Bluetooth ni durante una llamada, y apagada en todos
+     * los presets hasta que se encienda en el suyo.
      */
-    private boolean shouldVibrate(AudioRoute route) {
-        if (route == null || route.isBluetooth() || isInCall()) {
+    private boolean shouldVibrate(AudioRoute route, Preset preset) {
+        if (preset == null || !preset.vibrationEnabled) {
             return false;
         }
-        return repository.resolveVibration(route);
+        return route != null && !route.isBluetooth() && !isInCall();
     }
 
     private boolean isInCall() {

@@ -20,6 +20,7 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 
+import com.angelonmx.megaequalizer.audio.EqualizerEngine;
 import com.angelonmx.megaequalizer.data.PpqFormat;
 import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
@@ -114,6 +115,7 @@ public class PresetEditorActivity extends BaseActivity {
     private final List<BandControlView> bandControls = new ArrayList<>();
 
     private MaterialSwitch switchEqualizer;
+    private MaterialSwitch switchVibration;
 
 
     @Override
@@ -151,6 +153,17 @@ public class PresetEditorActivity extends BaseActivity {
         editName.setText(preset.name);
         switchEqualizer = findViewById(R.id.switchEqualizer);
 
+        // La vibración es parte del preset: cada preset decide si hace vibrar el
+        // teléfono cuando se aplica a una salida. Viene apagada en todos.
+        switchVibration = findViewById(R.id.switchVibration);
+        boolean hapticsSupported = EqualizerEngine.isHapticsSupported();
+        switchVibration.setEnabled(hapticsSupported);
+        switchVibration.setChecked(hapticsSupported && preset.vibrationEnabled);
+        if (!hapticsSupported) {
+            TextView vibrationDescription = findViewById(R.id.textVibrationDescription);
+            vibrationDescription.setText(R.string.vibration_not_supported);
+        }
+
         switchEqualizer.setChecked(preset.equalizerEnabled);
         updateEffectVisibility();
 
@@ -181,6 +194,13 @@ public class PresetEditorActivity extends BaseActivity {
             if (!loading) {
                 dirty = true;
                 announceEffect(getString(R.string.editor_equalizer_switch), checked);
+                schedulePreview();
+            }
+        });
+        switchVibration.setOnCheckedChangeListener((button, checked) -> {
+            if (!loading) {
+                dirty = true;
+                announceEffect(getString(R.string.editor_vibration_switch), checked);
                 schedulePreview();
             }
         });
@@ -327,6 +347,7 @@ public class PresetEditorActivity extends BaseActivity {
         preview.preamp = preampControl.getGain();
         preview.effectsEnabled = true;
         preview.equalizerEnabled = switchEqualizer.isChecked();
+        preview.vibrationEnabled = switchVibration.isChecked();
         for (int band = 0; band < bandControls.size(); band++) {
             preview.gains[band] = bandControls.get(band).getGain();
         }
@@ -506,6 +527,7 @@ public class PresetEditorActivity extends BaseActivity {
         }
         preset.effectsEnabled = true;
         preset.equalizerEnabled = switchEqualizer.isChecked();
+        preset.vibrationEnabled = switchVibration.isChecked();
 
         commitSave();
     }

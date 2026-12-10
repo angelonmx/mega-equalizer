@@ -58,6 +58,8 @@ public final class Preset {
     public boolean effectsEnabled = true;
     /** Per-effect switches, each with its own settings. Off by default. */
     public boolean equalizerEnabled;
+    /** Vibración del preset: cada preset decide si hace vibrar el teléfono. Off por defecto. */
+    public boolean vibrationEnabled;
     public long updatedAt;
 
     public Preset() {
@@ -113,6 +115,7 @@ public final class Preset {
     public Preset copy() {
         Preset copy = new Preset(id, name, gains, preamp, effectsEnabled);
         copy.equalizerEnabled = equalizerEnabled;
+        copy.vibrationEnabled = vibrationEnabled;
         copy.updatedAt = updatedAt;
         return copy;
     }
@@ -195,6 +198,7 @@ public final class Preset {
         object.put("preamp", preamp);
         object.put("effectsEnabled", effectsEnabled);
         object.put("equalizerEnabled", equalizerEnabled);
+        object.put("vibrationEnabled", vibrationEnabled);
         object.put("updatedAt", updatedAt);
         JSONArray gainArray = new JSONArray();
         for (float gain : gains) {
@@ -252,6 +256,7 @@ public final class Preset {
 
         Preset preset = new Preset(id, name, gains, preamp, effectsEnabled);
         preset.equalizerEnabled = object.optBoolean("equalizerEnabled", effectsEnabled);
+        preset.vibrationEnabled = object.optBoolean("vibrationEnabled", false);
         preset.updatedAt = object.optLong("updatedAt", System.currentTimeMillis());
         return preset;
     }
