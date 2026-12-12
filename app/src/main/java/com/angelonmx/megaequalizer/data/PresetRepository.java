@@ -910,9 +910,16 @@ public final class PresetRepository {
         preferences.edit().putInt(KEY_BAND_COUNT, safe).commit();
     }
 
+    /** Marca del respaldo completo dentro del JSON. */
+    public static final String BACKUP_FORMAT = "mega_equalizer_full_backup";
+    /** Tipo MIME con el que se crea el archivo de respaldo completo. */
+    public static final String BACKUP_MIME_TYPE = "application/vnd.angelonmx.megaequalizer.backup";
+    public static final String BACKUP_EXTENSION = ".stnmeq";
+    public static final String BACKUP_FILE_NAME = "mega-equalizer-backup" + BACKUP_EXTENSION;
+
     public org.json.JSONObject exportFullBackupJson() throws org.json.JSONException {
         org.json.JSONObject root = new org.json.JSONObject();
-        root.put("format", "mega_equalizer_full_backup");
+        root.put("format", BACKUP_FORMAT);
         root.put("version", 1);
         root.put("enabled", isEnabled());
         root.put("themeMode", getThemeMode());
@@ -943,7 +950,7 @@ public final class PresetRepository {
         }
         org.json.JSONArray presetArray = root.optJSONArray("presets");
         org.json.JSONObject prefsObj = root.optJSONObject("preferences");
-        if (!"mega_equalizer_full_backup".equals(root.optString("format"))
+        if (!BACKUP_FORMAT.equals(root.optString("format"))
                 || root.optInt("version", -1) != 1
                 || presetArray == null
                 || prefsObj == null) {

@@ -46,7 +46,17 @@ public final class PpqFormat {
 
     public static final String FORMAT = "ppq";
     public static final int VERSION = 1;
+    /** Tipo MIME del contenido: el contenedor exportado es JSON. */
     public static final String MIME_TYPE = "application/json";
+    /**
+     * Tipos MIME con los que se crean los archivos. El proveedor de documentos agrega al
+     * nombre la extensión que corresponde al tipo MIME pedido, así que con
+     * "application/json" el archivo terminaba como "preset.pbmeq.json". Estos tipos son
+     * propios de la app y no tienen extensión asociada, por lo que el nombre se guarda
+     * tal como se escribe.
+     */
+    public static final String PRESET_MIME_TYPE = "application/vnd.angelonmx.megaequalizer.preset";
+    public static final String BUNDLE_MIME_TYPE = "application/vnd.angelonmx.megaequalizer.presets";
     public static final String EXTENSION = ".pbmeq";
     public static final String BUNDLE_EXTENSION = ".bpbmeq";
 

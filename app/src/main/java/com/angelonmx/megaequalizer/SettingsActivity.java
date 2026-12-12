@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.service.EqualizerService;
+import com.angelonmx.megaequalizer.util.ExportNames;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
@@ -57,7 +58,7 @@ public class SettingsActivity extends BaseActivity {
         textBandCount = findViewById(R.id.textBandCount);
         textGainRange = findViewById(R.id.textGainRange);
         createBackupLauncher = registerForActivityResult(
-                new ActivityResultContracts.CreateDocument("application/json"),
+                new ActivityResultContracts.CreateDocument(PresetRepository.BACKUP_MIME_TYPE),
                 this::writeBackup
         );
         openBackupLauncher = registerForActivityResult(
@@ -100,7 +101,7 @@ public class SettingsActivity extends BaseActivity {
         findViewById(R.id.buttonBandCount).setOnClickListener(view -> showBandCountDialog());
         findViewById(R.id.buttonGainRange).setOnClickListener(view -> showGainRangeDialog());
         findViewById(R.id.buttonExportBackup).setOnClickListener(view ->
-                createBackupLauncher.launch("mega-equalizer-backup.stnmeq"));
+                createBackupLauncher.launch(PresetRepository.BACKUP_FILE_NAME));
         findViewById(R.id.buttonImportBackup).setOnClickListener(view ->
                 openBackupLauncher.launch(new String[]{"*/*"}));
         findViewById(R.id.buttonCoverage).setOnClickListener(view ->
@@ -303,15 +304,19 @@ public class SettingsActivity extends BaseActivity {
             }
             String json = repository.exportFullBackupJson().toString(2);
             output.write(json.getBytes(StandardCharsets.UTF_8));
-            String message = getString(
-                    R.string.backup_export_success,
-                    "mega-equalizer-backup.stnmeq"
-            );
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-            announce(message);
         } catch (Exception error) {
             showBackupError();
+            return;
         }
+        String name = ExportNames.enforceExtension(
+                this,
+                uri,
+                PresetRepository.BACKUP_FILE_NAME,
+                PresetRepository.BACKUP_EXTENSION
+        );
+        String message = getString(R.string.backup_export_success, name);
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        announce(message);
     }
 
     private void readBackup(Uri uri) {

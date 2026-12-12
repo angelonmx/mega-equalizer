@@ -32,6 +32,7 @@ import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.service.EqualizerService;
 import com.angelonmx.megaequalizer.ui.PresetAdapter;
+import com.angelonmx.megaequalizer.util.ExportNames;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
@@ -73,11 +74,13 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     private boolean selectionMode;
     private List<Preset> pendingExport;
     private String pendingExportFileName;
+    private String pendingExportExtension;
     private TextInputEditText editSearch;
     private android.widget.TextView textNoResults;
     private final List<Preset> allPresets = new ArrayList<>();
 
-    private ActivityResultLauncher<String> createDocumentLauncher;
+    private ActivityResultLauncher<String> createPresetDocumentLauncher;
+    private ActivityResultLauncher<String> createBundleDocumentLauncher;
     private ActivityResultLauncher<String[]> openDocumentLauncher;
 
     @Override
@@ -118,17 +121,13 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
         findViewById(R.id.buttonBottomDelete).setOnClickListener(view -> deleteSelected());
         findViewById(R.id.buttonBottomCancel).setOnClickListener(view -> setSelectionMode(false));
 
-        createDocumentLauncher = registerForActivityResult(
-                new ActivityResultContracts.CreateDocument(PpqFormat.MIME_TYPE),
-                uri -> {
-                    List<Preset> presets = pendingExport;
-                    String exportName = pendingExportFileName;
-                    pendingExport = null;
-                    pendingExportFileName = null;
-                    if (uri != null && presets != null && !presets.isEmpty()) {
-                        writeExport(uri, presets, exportName);
-                    }
-                }
+        createPresetDocumentLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument(PpqFormat.PRESET_MIME_TYPE),
+                this::onExportDestination
+        );
+        createBundleDocumentLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument(PpqFormat.BUNDLE_MIME_TYPE),
+                this::onExportDestination
         );
         openDocumentLauncher = registerForActivityResult(
                 new ActivityResultContracts.OpenDocument(),
@@ -388,6 +387,19 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
         announce(message);
     }
 
+    /** Escribe la exportación en el destino que eligió el usuario. */
+    private void onExportDestination(@Nullable Uri uri) {
+        List<Preset> presets = pendingExport;
+        String exportName = pendingExportFileName;
+        String extension = pendingExportExtension;
+        pendingExport = null;
+        pendingExportFileName = null;
+        pendingExportExtension = null;
+        if (uri != null && presets != null && !presets.isEmpty()) {
+            writeExport(uri, presets, exportName, extension);
+        }
+    }
+
     private void exportSelected() {
         List<Preset> selected = adapter.getSelectedPresets();
         if (selected.isEmpty()) {
@@ -396,12 +408,19 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
             return;
         }
         pendingExport = new ArrayList<>(selected);
-        pendingExportFileName = fileNameFor(selected);
-        createDocumentLauncher.launch(pendingExportFileName);
+        if (selected.size() == 1) {
+            pendingExportExtension = PpqFormat.EXTENSION;
+            pendingExportFileName = fileNameFor(selected);
+            createPresetDocumentLauncher.launch(pendingExportFileName);
+        } else {
+            pendingExportExtension = PpqFormat.BUNDLE_EXTENSION;
+            pendingExportFileName = fileName();
+            createBundleDocumentLauncher.launch(pendingExportFileName);
+        }
     }
 
-    private void writeExport(Uri uri, List<Preset> presets, String exportName) {
-        String name = exportName == null ? fileName() : exportName;
+    private void writeExport(Uri uri, List<Preset> presets, String exportName, String extension) {
+        String proposed = exportName == null ? fileName() : exportName;
         try {
             String json = PpqFormat.export(presets);
             try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
@@ -410,12 +429,14 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
                 }
                 output.write(json.getBytes(StandardCharsets.UTF_8));
             }
-            String message = getString(R.string.export_success_format, presets.size(), name);
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-            announce(message);
         } catch (Exception error) {
             showError(R.string.export_error_title, getString(R.string.export_error_message));
+            return;
         }
+        String name = ExportNames.enforceExtension(this, uri, proposed, extension);
+        String message = getString(R.string.export_success_format, presets.size(), name);
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        announce(message);
     }
 
     private void shareSelected() {
@@ -507,12 +528,15 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     private String fileName() {
         String timestamp = new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US)
                 .format(new Date());
-        return "mega-equalizer-" + timestamp + PpqFormat.BUNDLE_EXTENSION;
+        return ExportNames.withExtension("mega-equalizer-" + timestamp, PpqFormat.BUNDLE_EXTENSION);
     }
 
     private String fileNameFor(List<Preset> presets) {
         if (presets != null && presets.size() == 1) {
-            return safeFileBaseName(presets.get(0).name) + PpqFormat.EXTENSION;
+            return ExportNames.withExtension(
+                    safeFileBaseName(presets.get(0).name),
+                    PpqFormat.EXTENSION
+            );
         }
         return fileName();
     }
@@ -549,8 +573,12 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
                         return;
                     }
                     pendingExport = new ArrayList<>(presets);
-                    pendingExportFileName = safeFileBaseName(base) + PpqFormat.BUNDLE_EXTENSION;
-                    createDocumentLauncher.launch(pendingExportFileName);
+                    pendingExportExtension = PpqFormat.BUNDLE_EXTENSION;
+                    pendingExportFileName = ExportNames.withExtension(
+                            safeFileBaseName(base),
+                            PpqFormat.BUNDLE_EXTENSION
+                    );
+                    createBundleDocumentLauncher.launch(pendingExportFileName);
                 })
                 .show();
     }
