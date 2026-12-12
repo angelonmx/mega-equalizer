@@ -42,8 +42,8 @@ public class BandControlView extends LinearLayout {
                 context.getString(R.string.increase_gain_format, accessibleLabel)
         );
 
-        decrease.setOnClickListener(v -> seekBar.changeGainBy(-Preset.GAIN_STEP));
-        increase.setOnClickListener(v -> seekBar.changeGainBy(Preset.GAIN_STEP));
+        decrease.setOnClickListener(v -> seekBar.changeGainBy(-seekBar.getStepDb()));
+        increase.setOnClickListener(v -> seekBar.changeGainBy(seekBar.getStepDb()));
 
         seekBar.setOnGainChangedListener((gain, fromUser) -> {
             updateValue();
@@ -70,6 +70,12 @@ public class BandControlView extends LinearLayout {
     /** Sets the editable ±dB range of this control. */
     public void setRangeDb(float maxDb) {
         seekBar.setRangeDb(maxDb);
+        updateValue();
+    }
+
+    /** Sets the dB step used by the buttons and the slider. */
+    public void setStepDb(float stepDb) {
+        seekBar.setStepDb(stepDb);
         updateValue();
     }
 

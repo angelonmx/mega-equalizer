@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /** Service, permissions, equalizer, appearance, updates and backup settings. */
 public class SettingsActivity extends BaseActivity {
@@ -37,6 +38,7 @@ public class SettingsActivity extends BaseActivity {
     private TextView textAccentSummary;
     private TextView textBandCount;
     private TextView textGainRange;
+    private TextView textGainStep;
     private boolean binding;
     private ActivityResultLauncher<String> createBackupLauncher;
     private ActivityResultLauncher<String[]> openBackupLauncher;
@@ -57,6 +59,7 @@ public class SettingsActivity extends BaseActivity {
         textAccentSummary = findViewById(R.id.textAccentSummary);
         textBandCount = findViewById(R.id.textBandCount);
         textGainRange = findViewById(R.id.textGainRange);
+        textGainStep = findViewById(R.id.textGainStep);
         createBackupLauncher = registerForActivityResult(
                 new ActivityResultContracts.CreateDocument(PresetRepository.BACKUP_MIME_TYPE),
                 this::writeBackup
@@ -100,6 +103,7 @@ public class SettingsActivity extends BaseActivity {
         findViewById(R.id.buttonAccent).setOnClickListener(view -> showAccentDialog());
         findViewById(R.id.buttonBandCount).setOnClickListener(view -> showBandCountDialog());
         findViewById(R.id.buttonGainRange).setOnClickListener(view -> showGainRangeDialog());
+        findViewById(R.id.buttonGainStep).setOnClickListener(view -> showGainStepDialog());
         findViewById(R.id.buttonExportBackup).setOnClickListener(view ->
                 createBackupLauncher.launch(PresetRepository.BACKUP_FILE_NAME));
         findViewById(R.id.buttonImportBackup).setOnClickListener(view ->
@@ -140,6 +144,10 @@ public class SettingsActivity extends BaseActivity {
                 R.string.gain_range_value_format,
                 repository.getGainRangeDb()
         ));
+        textGainStep.setText(getString(
+                R.string.gain_step_value_format,
+                stepLabel(repository.getGainStepDb())
+        ));
     }
 
     private void showGainRangeDialog() {
@@ -166,6 +174,42 @@ public class SettingsActivity extends BaseActivity {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    /** dB step of every subir/bajar press in the editor, 0.1 to 1 dB. */
+    private void showGainStepDialog() {
+        final float[] values = {0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1f};
+        String[] labels = new String[values.length];
+        float current = repository.getGainStepDb();
+        int checked = 4;
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = getString(R.string.gain_step_value_format, stepLabel(values[i]));
+            if (Math.abs(values[i] - current) < 0.001f) {
+                checked = i;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.gain_step_dialog_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    repository.setGainStepDb(values[which]);
+                    String message = getString(
+                            R.string.gain_step_changed_format,
+                            stepLabel(values[which])
+                    );
+                    textGainStep.setText(getString(
+                            R.string.gain_step_value_format,
+                            stepLabel(values[which])
+                    ));
+                    announce(message);
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private String stepLabel(float stepDb) {
+        return String.format(Locale.getDefault(), "%.1f", stepDb);
     }
 
     private String themeLabel(String mode) {

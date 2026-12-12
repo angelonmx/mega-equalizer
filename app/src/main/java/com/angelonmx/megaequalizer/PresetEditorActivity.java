@@ -260,12 +260,15 @@ public class PresetEditorActivity extends BaseActivity {
         ));
     }
 
-    /** Applies the configured ±dB range to every gain control. */
+    /** Applies the configured ±dB range and dB step to every gain control. */
     private void applyGainRange() {
         float range = repository.getGainRangeDb();
+        float step = repository.getGainStepDb();
         preampControl.setRangeDb(range);
+        preampControl.setStepDb(step);
         for (BandControlView control : bandControls) {
             control.setRangeDb(range);
+            control.setStepDb(step);
         }
     }
 

@@ -8,7 +8,7 @@ import com.angelonmx.megaequalizer.data.Preset;
 import java.text.NumberFormat;
 import java.util.Locale;
 
-/** Shared formatting for gain values with one decimal and 0.5 dB steps. */
+/** Shared formatting for gain values with one decimal and the configured dB step. */
 public final class GainText {
 
     private GainText() {
@@ -20,7 +20,7 @@ public final class GainText {
         if (!Float.isFinite(value)) {
             value = 0f;
         }
-        float snapped = Math.round(value * 2f) / 2f;
+        float snapped = Math.abs(Preset.snapGain(value));
         NumberFormat format = NumberFormat.getNumberInstance(Locale.getDefault());
         format.setGroupingUsed(false);
         format.setMaximumFractionDigits(1);

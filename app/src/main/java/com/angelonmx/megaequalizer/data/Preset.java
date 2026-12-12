@@ -22,9 +22,14 @@ public final class Preset {
     /** Absolute storage bounds; the editable range is limited by {@link #getGainLimit()}. */
     public static final float MIN_GAIN = -15f;
     public static final float MAX_GAIN = 15f;
+    /** Paso por omisión; el usuario lo cambia en Ajustes con {@link #setGainStep(float)}. */
     public static final float GAIN_STEP = 0.5f;
+    public static final float DEFAULT_GAIN_STEP = GAIN_STEP;
+    public static final float MIN_GAIN_STEP = 0.1f;
+    public static final float MAX_GAIN_STEP = 1f;
 
     private static volatile float gainLimit = 12f;
+    private static volatile float gainStep = DEFAULT_GAIN_STEP;
 
     /** Sets the maximum gain (in dB) the editor controls allow, 3..15. */
     public static void setGainLimit(float maxDb) {
@@ -34,6 +39,26 @@ public final class Preset {
     /** Maximum gain (in dB) offered by the editor controls. */
     public static float getGainLimit() {
         return gainLimit;
+    }
+
+    /** Sets the dB step of the editor controls, clamped to 0.1..1 in 0.1 steps. */
+    public static void setGainStep(float stepDb) {
+        gainStep = sanitizeGainStep(stepDb);
+    }
+
+    /** dB step currently used by the editor controls. */
+    public static float getGainStep() {
+        return gainStep;
+    }
+
+    /** Clamps a step to 0.1..1 dB and rounds it to one decimal. */
+    public static float sanitizeGainStep(float stepDb) {
+        if (Float.isNaN(stepDb) || Float.isInfinite(stepDb)) {
+            return DEFAULT_GAIN_STEP;
+        }
+        float clamped = Math.max(MIN_GAIN_STEP, Math.min(MAX_GAIN_STEP, Math.abs(stepDb)));
+        float rounded = Math.round(clamped * 10f) / 10f;
+        return rounded < MIN_GAIN_STEP ? MIN_GAIN_STEP : rounded;
     }
 
     public static final float[] STANDARD_20_FREQUENCIES = {
@@ -134,13 +159,14 @@ public final class Preset {
         return Math.max(MIN_GAIN, Math.min(MAX_GAIN, value));
     }
 
-    /** Clamps a gain and rounds it to the nearest 0.5 dB step. */
+    /** Clamps a gain and rounds it to the configured step (0.5 dB by default). */
     public static float snapGain(float value) {
         if (Float.isNaN(value)) {
             return 0f;
         }
         float clamped = clamp(value);
-        return Math.round(clamped * 2f) / 2f;
+        float step = gainStep;
+        return Math.round(Math.round(clamped / step) * step * 10f) / 10f;
     }
 
     /**
@@ -191,6 +217,11 @@ public final class Preset {
         return new Preset(id, name, gains, preamp, true);
     }
 
+    /**
+     * Serializes the preset. The {@code bands} array carries the frequency of every
+     * band, so the gains keep their place when the band count changes; {@code gains}
+     * stays as a plain list for older readers.
+     */
     public JSONObject toJson() throws JSONException {
         JSONObject object = new JSONObject();
         object.put("id", id);
@@ -200,11 +231,19 @@ public final class Preset {
         object.put("equalizerEnabled", equalizerEnabled);
         object.put("vibrationEnabled", vibrationEnabled);
         object.put("updatedAt", updatedAt);
+        object.put("bandCount", gains.length);
+        float[] frequencies = getFrequencies(gains.length);
         JSONArray gainArray = new JSONArray();
-        for (float gain : gains) {
-            gainArray.put(gain);
+        JSONArray bandArray = new JSONArray();
+        for (int i = 0; i < gains.length; i++) {
+            gainArray.put(gains[i]);
+            JSONObject band = new JSONObject();
+            band.put("freq_hz", Math.round(frequencies[i]));
+            band.put("gain_db", gains[i]);
+            bandArray.put(band);
         }
         object.put("gains", gainArray);
+        object.put("bands", bandArray);
         return object;
     }
 
@@ -272,7 +311,7 @@ public final class Preset {
         if (stored.length == LEGACY_FREQUENCIES.length) {
             return resample(LEGACY_FREQUENCIES, stored, stored.length, targetFreqs);
         }
-        return resample(logSpacedFrequencies(stored.length), stored, stored.length, targetFreqs);
+        return resample(getFrequencies(stored.length), stored, stored.length, targetFreqs);
     }
 
     private static float[] logSpacedFrequencies(int count) {

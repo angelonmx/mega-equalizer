@@ -3,6 +3,7 @@ package com.angelonmx.megaequalizer.data;
 import android.content.Context;
 import android.text.TextUtils;
 
+import com.angelonmx.megaequalizer.BuildConfig;
 import com.angelonmx.megaequalizer.R;
 
 import org.json.JSONArray;
@@ -25,12 +26,18 @@ import java.util.TimeZone;
  * {
  *   "format": "ppq",
  *   "version": 1,
+ *   "app": "mega-equalizer",
+ *   "app_version": "2.0.15",
  *   "exported_at": "2026-11-29T12:00:00Z",
  *   "presets": [
  *     {
  *       "id": "…",
  *       "name": "…",
  *       "preamp_db": 0.0,
+ *       "effectsEnabled": true,
+ *       "equalizerEnabled": true,
+ *       "vibrationEnabled": false,
+ *       "updatedAt": 1764374400000,
  *       "bands": [
  *         { "freq_hz": 20, "gain_db": 0.0 }
  *       ]
@@ -80,6 +87,8 @@ public final class PpqFormat {
         JSONObject root = new JSONObject();
         root.put("format", FORMAT);
         root.put("version", VERSION);
+        root.put("app", "mega-equalizer");
+        root.put("app_version", BuildConfig.VERSION_NAME);
         root.put("exported_at", utcNow());
         JSONArray array = new JSONArray();
         if (presets != null) {
@@ -110,6 +119,8 @@ public final class PpqFormat {
         object.put("bands", bands);
         object.put("effectsEnabled", preset.effectsEnabled);
         object.put("equalizerEnabled", preset.equalizerEnabled);
+        object.put("vibrationEnabled", preset.vibrationEnabled);
+        object.put("updatedAt", preset.updatedAt);
         return object;
     }
 

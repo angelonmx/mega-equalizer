@@ -47,6 +47,7 @@ public final class PresetRepository {
     public static final String KEY_ACCENT_THEME = "accent_theme";
     public static final String KEY_START_ON_BOOT = "start_on_boot";
     public static final String KEY_GAIN_RANGE_DB = "gain_range_db";
+    public static final String KEY_GAIN_STEP_DB = "gain_step_db";
     public static final String KEY_ANNOUNCEMENTS_VERBOSE = "announcements_verbose";
     public static final String KEY_BAND_COUNT = "band_count";
     public static final String KEY_LAST_UPDATE_CHECK = "last_update_check";
@@ -101,6 +102,7 @@ public final class PresetRepository {
             preferences.edit().putBoolean(KEY_ENABLED, true).apply();
         }
         migrateVibrationTargets();
+        Preset.setGainStep(getGainStepDb());
     }
 
     public static PresetRepository get(Context context) {
@@ -898,6 +900,21 @@ public final class PresetRepository {
         Preset.setGainLimit(safe);
     }
 
+    /** dB step of the editor controls (0.1..1, default 0.5). Pushes it to Preset. */
+    public float getGainStepDb() {
+        float step = Preset.sanitizeGainStep(
+                preferences.getFloat(KEY_GAIN_STEP_DB, Preset.DEFAULT_GAIN_STEP)
+        );
+        Preset.setGainStep(step);
+        return step;
+    }
+
+    public void setGainStepDb(float stepDb) {
+        float safe = Preset.sanitizeGainStep(stepDb);
+        preferences.edit().putFloat(KEY_GAIN_STEP_DB, safe).apply();
+        Preset.setGainStep(safe);
+    }
+
     public int getBandCount() {
         int count = Preset.sanitizeBandCount(preferences.getInt(KEY_BAND_COUNT, Preset.DEFAULT_BAND_COUNT));
         Preset.setBandCount(count);
@@ -991,6 +1008,8 @@ public final class PresetRepository {
         editor.putInt(KEY_BAND_COUNT, bands);
         editor.commit();
         setBandCount(bands);
+        Preset.setGainLimit(getGainRangeDb());
+        Preset.setGainStep(getGainStepDb());
         writePresets(imported);
 
         if (root.has("enabled")) {

@@ -197,8 +197,8 @@
     <string name="gain_accessible_positive">más %1$s decibelios</string>
     <string name="gain_accessible_negative">menos %1$s decibelios</string>
     <string name="gain_slider_full_description">%1$s: %2$s</string>
-    <string name="gain_action_up">Subir medio decibelio</string>
-    <string name="gain_action_down">Bajar medio decibelio</string>
+    <string name="gain_action_up_format">Subir %1$s decibelios</string>
+    <string name="gain_action_down_format">Bajar %1$s decibelios</string>
     <string name="assignments_heading">Dispositivos donde se aplica</string>
     <string name="assignments_description">Sin asignaciones, este preset no se aplicará a ningún dispositivo. Si eliges un dispositivo Bluetooth concreto, tiene prioridad sobre la categoría Bluetooth.</string>
     <string name="device_all">Cualquier dispositivo</string>
@@ -604,6 +604,11 @@
     <string name="gain_range_dialog_title">Rango de ganancia del ecualizador</string>
     <string name="gain_range_note">El motor ajusta la ganancia al rango real que soporta cada dispositivo.</string>
     <string name="gain_range_changed_format">Rango de ganancia: ±%1$d dB</string>
+    <string name="gain_step_label">Aumento de decibelios</string>
+    <string name="gain_step_value_format">Pasos de %1$s dB</string>
+    <string name="gain_step_dialog_title">Aumento de decibelios por paso</string>
+    <string name="gain_step_note">Cuántos decibelios cambia cada pulsación de subir o bajar en el editor. De 0,1 a 1 dB.</string>
+    <string name="gain_step_changed_format">Aumento de decibelios: %1$s dB por paso</string>
     <string name="search_presets_hint">Buscar presets</string>
     <string name="no_presets_found">Ningún preset coincide con la búsqueda</string>
     <string name="tap_to_view_actions">Toca para ver las acciones disponibles</string>
