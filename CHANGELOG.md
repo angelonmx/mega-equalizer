@@ -2,6 +2,15 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.1.1 - 2026-12-11
+
+### Permisos con una fila por permiso
+
+- Cada permiso ocupa una sola fila con el texto resuelto y la acción en la misma frase ("Notificaciones permitidas. Haz clic para cambiar."); al tocar la fila se hace lo mismo que antes hacía el botón aparte.
+- Cada fila se lee entera con TalkBack, con su estado y su acción, y anuncia "doble toque para activar".
+- La fila de Shizuku se quita de Permisos porque su permiso se concede en Cobertura total. Shizuku y su permiso no cambian: se siguen gestionando desde Cobertura total.
+- Los permisos que la app no puede cambiar abren los ajustes de la app, y el texto de introducción de la pantalla se actualiza.
+
 ## 2.1.0 - 2026-12-11
 
 ### Extensiones correctas, presets que no se recortan y Ajustes por categorías
