@@ -243,8 +243,10 @@
     <string name="announcements_verbose_switch">Anuncios hablados completos</string>
     <string name="announcements_verbose_description">Con los anuncios reducidos solo se hablan las confirmaciones importantes: guardados, asignaciones y descargas completadas. Los avances porcentuales y avisos de navegación se silencian.</string>
     <string name="add_assignment">Añadir asignación</string>
-    <string name="add_assignment_choose_type">Añadir asignación: elige el tipo de salida</string>
-    <string name="add_assignment_choose_device">Añadir asignación: elige el dispositivo</string>
+    <string name="add_assignment_choose_type">Añadir asignación de…</string>
+    <string name="add_assignment_choose_device">Elige el dispositivo</string>
+    <string name="add_assignment_device_title">Añadir asignación de %1$s</string>
+    <string name="add_assignment_no_devices">No hay dispositivos de este tipo sin asignación. Todos los que existen ya tienen un preset.</string>
     <string name="whole_category_format">Toda la categoría: %1$s</string>
     <string name="action_activate">Activar</string>
     <string name="action_change_preset">Cambiar preset</string>
@@ -321,7 +323,7 @@
     <string name="output_type_fm">radio FM</string>
     <string name="output_type_other">otra salida</string>
     <string name="connected_devices_heading">Dispositivos conectados</string>
-    <string name="no_audio_outputs">No se detectaron salidas de audio.</string>
+    <string name="no_audio_outputs">Todavía no hay asignaciones. Usa Añadir asignación para crear una.</string>
     <string name="remembered_heading">Otros dispositivos recordados</string>
     <string name="remembered_description">Salidas que ya tienen un preset guardado con su nombre y sus datos. El preset se aplicará en cuanto vuelvan a conectarse.</string>
     <string name="no_remembered_devices">Todavía no hay dispositivos recordados.</string>
@@ -363,6 +365,10 @@
     <string name="settings_category_equalization">Ecualización</string>
     <string name="settings_category_equalization_description">Cantidad de bandas, rango de ganancia y aumento de decibelios</string>
     <string name="settings_category_data">Datos y respaldo</string>
+    <string name="settings_permissions_row">Permisos</string>
+    <string name="settings_permissions_summary_ok">Todo concedido</string>
+    <string name="settings_permissions_summary_pending">Faltan permisos por conceder</string>
+    <string name="settings_coverage_row">Cobertura total</string>
     <string name="settings_category_data_description">Exportar e importar la copia de seguridad, y restablecer todo</string>
     <string name="theme_changed_format">Tema: %1$s</string>
     <string name="accent_changed_format">Color de acento: %1$s</string>

@@ -1,6 +1,7 @@
 package com.angelonmx.megaequalizer;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.os.Build;
@@ -117,6 +118,18 @@ public class PermissionsActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         refresh();
+    }
+
+    /** true cuando todo lo que la app puede comprobar está concedido. */
+    public static boolean allPermissionsGranted(Context context) {
+        boolean accessibility = AccessibilityUtils.isServiceEnabled(context);
+        boolean notifications = AccessibilityUtils.areNotificationsEnabled(context);
+        boolean bluetooth = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                || ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean battery = AccessibilityUtils.isIgnoringBatteryOptimizations(context);
+        boolean installer = AccessibilityUtils.canRequestPackageInstalls(context);
+        return accessibility && notifications && bluetooth && battery && installer;
     }
 
     private void refresh() {

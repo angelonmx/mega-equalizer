@@ -18,6 +18,7 @@
             android:background="?attr/colorSurface"
             app:navigationIcon="@drawable/ic_arrow_back"
             app:title="@string/settings_category_general"
+            app:titleCentered="true"
             app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge" />
 
         <ScrollView
@@ -99,29 +100,22 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
+                        android:paddingStart="@dimen/card_padding"
+                        android:paddingTop="@dimen/space_xs"
+                        android:paddingEnd="@dimen/card_padding"
+                        android:paddingBottom="@dimen/space_xs">
 
-                        <TextView
-                            style="@style/Widget.MegaEqualizer.SectionHeading"
+                        <include
+                            android:id="@+id/rowPermissions"
+                            layout="@layout/view_settings_link_row"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/permissions_title" />
+                            android:layout_height="wrap_content" />
 
-                        <TextView
+                        <include
+                            android:id="@+id/rowCoverage"
+                            layout="@layout/view_settings_link_row"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/permissions_intro"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonPermissions"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_m"
-                            android:text="@string/manage_permissions" />
+                            android:layout_height="wrap_content" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -158,51 +152,6 @@
                             android:text="@string/announcements_verbose_description"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.MegaEqualizer.Card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
-
-                        <TextView
-                            style="@style/Widget.MegaEqualizer.SectionHeading"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_coverage_heading" />
-
-                        <TextView
-                            android:id="@+id/textCoverageSummary"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:accessibilityLiveRegion="polite"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:textColor="?attr/colorOnSurface" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/settings_coverage_explanation"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonCoverage"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_m"
-                            android:text="@string/settings_coverage_button" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

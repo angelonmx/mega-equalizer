@@ -2,6 +2,7 @@ package com.angelonmx.megaequalizer;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -18,7 +19,8 @@ public class SettingsGeneralActivity extends BaseActivity {
     private MaterialSwitch switchStartOnBoot;
     private MaterialSwitch switchAnnouncements;
     private MaterialSwitch switchAutoUpdate;
-    private TextView textCoverageSummary;
+    private View rowPermissions;
+    private View rowCoverage;
     private boolean binding;
 
     @Override
@@ -32,7 +34,8 @@ public class SettingsGeneralActivity extends BaseActivity {
         switchStartOnBoot = findViewById(R.id.switchStartOnBoot);
         switchAnnouncements = findViewById(R.id.switchAnnouncements);
         switchAutoUpdate = findViewById(R.id.switchAutoUpdate);
-        textCoverageSummary = findViewById(R.id.textCoverageSummary);
+        rowPermissions = findViewById(R.id.rowPermissions);
+        rowCoverage = findViewById(R.id.rowCoverage);
 
         switchEqualizerEnabled.setOnCheckedChangeListener((button, checked) -> {
             if (binding) {
@@ -60,9 +63,9 @@ public class SettingsGeneralActivity extends BaseActivity {
                 repository.setAutoUpdateEnabled(checked);
             }
         });
-        findViewById(R.id.buttonPermissions).setOnClickListener(view ->
+        rowPermissions.setOnClickListener(view ->
                 startActivity(new Intent(this, PermissionsActivity.class)));
-        findViewById(R.id.buttonCoverage).setOnClickListener(view ->
+        rowCoverage.setOnClickListener(view ->
                 startActivity(new Intent(this, TotalCoverageActivity.class)));
         refresh();
     }
@@ -84,8 +87,30 @@ public class SettingsGeneralActivity extends BaseActivity {
         switchAutoUpdate.setChecked(repository.isAutoUpdateEnabled());
         binding = false;
 
-        textCoverageSummary.setText(repository.isTotalCoverageEnabled()
-                ? R.string.settings_coverage_summary_on
-                : R.string.settings_coverage_summary_off);
+        bindRow(
+                rowPermissions,
+                R.string.settings_permissions_row,
+                PermissionsActivity.allPermissionsGranted(this)
+                        ? R.string.settings_permissions_summary_ok
+                        : R.string.settings_permissions_summary_pending
+        );
+        bindRow(
+                rowCoverage,
+                R.string.settings_coverage_row,
+                repository.isTotalCoverageEnabled()
+                        ? R.string.settings_coverage_summary_on
+                        : R.string.settings_coverage_summary_off
+        );
+    }
+
+    private void bindRow(View row, int titleRes, int subtitleRes) {
+        if (row == null) {
+            return;
+        }
+        String title = getString(titleRes);
+        String subtitle = getString(subtitleRes);
+        ((TextView) row.findViewById(R.id.textLinkTitle)).setText(title);
+        ((TextView) row.findViewById(R.id.textLinkSubtitle)).setText(subtitle);
+        row.setContentDescription(title + ". " + subtitle);
     }
 }

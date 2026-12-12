@@ -139,6 +139,10 @@ public class DevicesActivity extends BaseActivity {
             if (!AudioRoute.isSpecificTarget(target) || !knownKeys.add(target)) {
                 continue;
             }
+            if (repository.getAssignedPresetId(target) == null) {
+                // La lista muestra solo las asignaciones que ya existen.
+                continue;
+            }
             repository.rememberDevice(route);
             addRow(
                     route.displayName(this),
@@ -164,6 +168,10 @@ public class DevicesActivity extends BaseActivity {
             if (!AudioRoute.isSpecificTarget(target) || !knownKeys.add(target)) {
                 continue;
             }
+            if (repository.getAssignedPresetId(target) == null) {
+                // Los dispositivos emparejados sin asignación no van en la lista.
+                continue;
+            }
             repository.rememberDevice(route);
             addRow(
                     route.name,
@@ -187,6 +195,9 @@ public class DevicesActivity extends BaseActivity {
                 continue;
             }
             knownKeys.add(target);
+            if (repository.getAssignedPresetId(target) == null) {
+                continue;
+            }
             addRow(
                     route.name,
                     getString(R.string.device_state_remembered),
@@ -306,9 +317,23 @@ public class DevicesActivity extends BaseActivity {
     private void showAddAssignmentDeviceStep(DeviceCategory category) {
         List<AudioRoute> devices = new ArrayList<>();
         for (AudioRoute route : AudioRouteManager.listAssignableDevices(this)) {
-            if (category.targetKey().equals(route.categoryKey())) {
-                devices.add(route);
+            if (!category.targetKey().equals(route.categoryKey())) {
+                continue;
             }
+            if (repository.getAssignedPresetId(route.targetKey()) != null) {
+                // Solo se ofrecen los dispositivos que todavía no tienen asignación.
+                continue;
+            }
+            devices.add(route);
+        }
+        if (devices.isEmpty()) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(getString(R.string.add_assignment_device_title, getString(category.labelRes)))
+                    .setMessage(R.string.add_assignment_no_devices)
+                    .setNegativeButton(R.string.back, (dialog, which) -> showAddAssignmentWizard())
+                    .setNeutralButton(R.string.cancel, null)
+                    .show();
+            return;
         }
         List<String> labels = new ArrayList<>();
         labels.add(getString(R.string.whole_category_format, getString(category.labelRes)));

@@ -649,43 +649,58 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     }
 
     @Override
-    public void onMore(Preset preset, View anchor) {
+    public void onPresetActions(Preset preset) {
         if (selectionMode) {
             return;
         }
-        PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(0, 1, 0, R.string.duplicate);
-        popup.getMenu().add(0, 3, 1, R.string.copy_to_clipboard);
-        popup.getMenu().add(0, 4, 2, R.string.share_preset);
-        popup.getMenu().add(0, 2, 3, R.string.delete);
-        popup.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1) {
-                Preset copy = repository.duplicatePreset(preset);
-                if (copy != null) {
-                    EqualizerService.requestRefresh(this);
-                    reload();
-                    announce(getString(R.string.preset_duplicated_format, preset.name));
-                }
-                return true;
-            }
-            if (item.getItemId() == 2) {
-                confirmDelete(preset);
-                return true;
-            }
-            if (item.getItemId() == 3) {
-                copyPreset(preset);
-                return true;
-            }
-            if (item.getItemId() == 4) {
-                sharePresets(
-                        java.util.Collections.singletonList(preset),
-                        fileNameFor(java.util.Collections.singletonList(preset))
-                );
-                return true;
-            }
-            return false;
-        });
-        popup.show();
+        CharSequence[] actions = {
+                getString(R.string.action_activate),
+                getString(R.string.edit),
+                getString(R.string.duplicate),
+                getString(R.string.copy_to_clipboard),
+                getString(R.string.share_preset),
+                getString(R.string.delete)
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(preset.name)
+                .setItems(actions, (dialog, which) -> {
+                    switch (which) {
+                        case 0:
+                            onActivate(preset);
+                            break;
+                        case 1:
+                            onEdit(preset);
+                            break;
+                        case 2:
+                            duplicatePreset(preset);
+                            break;
+                        case 3:
+                            copyPreset(preset);
+                            break;
+                        case 4:
+                            sharePresets(
+                                    java.util.Collections.singletonList(preset),
+                                    fileNameFor(java.util.Collections.singletonList(preset))
+                            );
+                            break;
+                        case 5:
+                            confirmDelete(preset);
+                            break;
+                        default:
+                            break;
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void duplicatePreset(Preset preset) {
+        Preset copy = repository.duplicatePreset(preset);
+        if (copy != null) {
+            EqualizerService.requestRefresh(this);
+            reload();
+            announce(getString(R.string.preset_duplicated_format, preset.name));
+        }
     }
 
     @Override
