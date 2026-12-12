@@ -2,6 +2,19 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.1.0 - 2026-12-11
+
+### Extensiones correctas, presets que no se recortan y Ajustes por categorías
+
+- **Extensión correcta al exportar**: cada formato tiene su propio tipo MIME, así que el archivo queda como `.pbmeq`, `.bpbmeq` o `.stnmeq` en lugar de terminar en `.json` pegado. Los archivos viejos se siguen importando.
+- **Cada preset conserva sus bandas y su rango** al exportar, copiar e importar; la cantidad de bandas de Ajustes pasa a ser el valor por omisión de los presets nuevos.
+- **Bandas guardadas por frecuencia**: las conversiones entre cantidad de bandas usan la frecuencia real de cada banda.
+- **Aumento de decibelios** configurable de 0.1 a 1 dB, aplicado al editor, al deslizador y a las acciones de TalkBack.
+- **Copia de seguridad completa**: el respaldo lleva los presets con sus frecuencias y todas las preferencias, incluidas las asignaciones de preset a salida.
+- **Ajustes en cuatro categorías** (General, Apariencia, Ecualización, Datos y respaldo), con el estado de permisos y cobertura total en la fila.
+- **Cobertura total sin ADB inalámbrico**: el método de conexión se elige en un diálogo de opción única, Shizuku o root.
+- **Lista de presets** de una sola fila con un diálogo de acciones al tocar el preset, y **Dispositivos** mostrando solo las asignaciones que existen.
+
 ## 2.0.15 - 2026-12-10
 
 ### La vibración va dentro de cada preset
