@@ -42,7 +42,7 @@ public class TotalCoverageActivity extends BaseActivity {
     private PresetRepository repository;
     private MaterialSwitch switchTotalCoverage;
     private RadioGroup groupMode;
-    private RadioGroup groupBackend;
+    private TextView textBackendSummary;
     private View cardShizuku;
     private View cardRoot;
     private MaterialButton buttonTestRoot;
@@ -105,7 +105,7 @@ public class TotalCoverageActivity extends BaseActivity {
 
         switchTotalCoverage = findViewById(R.id.switchTotalCoverage);
         groupMode = findViewById(R.id.groupMode);
-        groupBackend = findViewById(R.id.groupBackend);
+        textBackendSummary = findViewById(R.id.textBackendSummary);
         cardShizuku = findViewById(R.id.cardShizuku);
         cardRoot = findViewById(R.id.cardRoot);
         buttonTestRoot = findViewById(R.id.buttonTestRoot);
@@ -153,20 +153,7 @@ public class TotalCoverageActivity extends BaseActivity {
             }
         });
 
-        groupBackend.setOnCheckedChangeListener((group, checkedId) -> {
-            if (binding) {
-                return;
-            }
-            if (checkedId == R.id.radioRoot) {
-                repository.setCoverageBackend(PresetRepository.COVERAGE_BACKEND_ROOT);
-            } else if (checkedId == R.id.radioShizuku) {
-                repository.setCoverageBackend(PresetRepository.COVERAGE_BACKEND_SHIZUKU);
-            } else {
-                repository.setCoverageBackend(PresetRepository.COVERAGE_BACKEND_AUTO);
-            }
-            updateBackendCards();
-            requestCoverageRefresh();
-        });
+        findViewById(R.id.buttonBackend).setOnClickListener(view -> showBackendDialog());
 
         buttonTestRoot.setOnClickListener(view -> testRoot());
         buttonRequestShizuku.setOnClickListener(view -> requestShizukuPermission());
@@ -246,18 +233,47 @@ public class TotalCoverageActivity extends BaseActivity {
         } else {
             groupMode.check(R.id.radioAuto);
         }
-        groupBackend.check(backendRadioId(repository.getCoverageBackend()));
+        textBackendSummary.setText(backendLabel(repository.getCoverageBackend()));
         binding = false;
     }
 
-    private int backendRadioId(String backend) {
+    private String backendLabel(String backend) {
         if (PresetRepository.COVERAGE_BACKEND_ROOT.equals(backend)) {
-            return R.id.radioRoot;
+            return getString(R.string.coverage_backend_root);
         }
-        if (PresetRepository.COVERAGE_BACKEND_SHIZUKU.equals(backend)) {
-            return R.id.radioShizuku;
-        }
-        return R.id.radioBackendAuto;
+        return getString(R.string.coverage_backend_shizuku);
+    }
+
+    /** Elige el método de conexión con un diálogo de opción única: Shizuku o root. */
+    private void showBackendDialog() {
+        final String[] values = {
+                PresetRepository.COVERAGE_BACKEND_SHIZUKU,
+                PresetRepository.COVERAGE_BACKEND_ROOT
+        };
+        final String[] labels = {
+                getString(R.string.coverage_backend_shizuku),
+                getString(R.string.coverage_backend_root)
+        };
+        String current = repository.getCoverageBackend();
+        int checked = PresetRepository.COVERAGE_BACKEND_ROOT.equals(current) ? 1 : 0;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.coverage_backend_dialog_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    repository.setCoverageBackend(values[which]);
+                    bindValues();
+                    updateBackendCards();
+                    requestCoverageRefresh();
+                    refreshStatus();
+                    String message = getString(
+                            R.string.coverage_backend_changed_format,
+                            labels[which]
+                    );
+                    announce(message);
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private void updateBackendCards() {

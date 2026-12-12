@@ -514,13 +514,12 @@
     <string name="coverage_mode_session_warning_message">Se desactivará el efecto global. Los sonidos sin sesión propia (por ejemplo, algunos tonos del sistema) y los sonidos muy cortos pueden quedar sin ecualizar. ¿Quieres continuar?</string>
     <string name="coverage_mode_session_all_warning_title">Usar todas las sesiones</string>
     <string name="coverage_mode_session_all_warning_message">Se desactivará el efecto global y se aplicará ecualizador a todas las sesiones detectadas, incluyendo accesibilidad (TalkBack), notificaciones y alarmas. Algunos sonidos muy cortos pueden quedar sin ecualizar. ¿Quieres continuar?</string>
+    <string name="coverage_backend_button">Elegir método de conexión</string>
+    <string name="coverage_backend_dialog_title">Método de conexión de Cobertura total</string>
+    <string name="coverage_backend_changed_format">Método de conexión: %1$s</string>
     <string name="coverage_backend_heading">Método de acceso</string>
-    <string name="coverage_backend_adb">ADB inalámbrico (sin root)</string>
-    <string name="coverage_backend_adb_description">La app se empareja con la depuración inalámbrica del propio equipo y lee la lista de sesiones de audio. Es el método recomendado.</string>
     <string name="coverage_backend_root">Root (avanzado)</string>
     <string name="coverage_backend_root_description">Usa el superusuario para ejecutar «dumpsys audio». Solo funciona en equipos rooteados y puede mostrar una solicitud de permiso.</string>
-    <string name="coverage_backend_auto">Automático (recomendado)</string>
-    <string name="coverage_backend_auto_description">La app prefiere Shizuku si está disponible y autorizado; si no, usa la depuración inalámbrica guardada.</string>
     <string name="coverage_backend_shizuku">Shizuku (sin root)</string>
     <string name="coverage_backend_shizuku_description">Lee las sesiones de audio a través de Shizuku. Instala Shizuku, actívalo y concede el permiso a Mega Equalizer.</string>
     <string name="coverage_shizuku_heading">Acceso con Shizuku</string>
@@ -538,8 +537,6 @@
     <string name="coverage_shizuku_unavailable">Shizuku no está disponible</string>
     <string name="coverage_shizuku_unavailable_detail">Instala e inicia Shizuku, o elige otro método de acceso.</string>
     <string name="coverage_status_shizuku_unavailable">Cobertura total activa · Shizuku no disponible</string>
-    <string name="coverage_adb_heading">Conexión por ADB</string>
-    <string name="coverage_adb_steps">1. Activa Opciones de desarrollador y Depuración inalámbrica.\n2. Toca «Emparejar dispositivo con código».\n3. Escribe aquí el puerto y el código de emparejamiento.\n4. Escribe el puerto de conexión que aparece en la pantalla principal de Depuración inalámbrica.\n5. Pulsa Emparejar y conectar. El puerto de conexión cambia si reinicias el equipo o la depuración.</string>
     <string name="coverage_connect_port_hint">Puerto de conexión</string>
     <string name="coverage_connect_port_helper">Suele ser 5555, pero Android puede mostrar otro distinto.</string>
     <string name="coverage_pairing_port_hint">Puerto de emparejamiento</string>
@@ -553,8 +550,6 @@
     <string name="coverage_refresh_button">Actualizar ahora</string>
     <string name="coverage_status_disabled">Cobertura total desactivada</string>
     <string name="coverage_status_waiting">Esperando datos de cobertura…</string>
-    <string name="coverage_config_missing_title">Falta configurar ADB</string>
-    <string name="coverage_config_missing_message">Escribe el puerto de conexión y empareja la app con la depuración inalámbrica. Si prefieres no usar ADB, elige el método Root.</string>
     <string name="coverage_enabled_announcement">Cobertura total activada.</string>
     <string name="coverage_disabled_announcement">Cobertura total desactivada.</string>
     <string name="coverage_pairing_in_progress">Emparejando y comprobando la conexión…</string>
@@ -562,12 +557,10 @@
     <string name="coverage_root_test_in_progress">Comprobando el acceso root…</string>
     <string name="coverage_port_invalid">Escribe un puerto válido entre 1 y 65535.</string>
     <string name="coverage_pairing_code_invalid">Escribe el código de emparejamiento de 6 dígitos.</string>
-    <string name="coverage_pairing_required">Para usar ADB, empareja la app con el puerto y el código que muestra Android.</string>
     <string name="coverage_port_saved_format">Puerto de conexión guardado: %1$d. Pulsa Probar conexión para comprobarlo.</string>
     <string name="coverage_root_unavailable">Root no está disponible o fue rechazado: %1$s</string>
     <string name="coverage_root_ok">Root disponible · %1$d sesiones activas</string>
     <string name="coverage_no_sessions">No hay sesiones activas.</string>
-    <string name="coverage_adb_android_requirement">El emparejamiento inalámbrico necesita Android 11 o superior. En versiones anteriores puedes usar root o el puerto 5555 si ya está autorizado.</string>
     <string name="settings_coverage_heading">Cobertura total</string>
     <string name="settings_coverage_summary_off">Desactivada: solo se aplica el efecto global.</string>
     <string name="settings_coverage_summary_on">Activa: se añaden efectos por sesión para llamadas y canales omitidos.</string>

@@ -806,7 +806,12 @@ public final class PresetRepository {
     }
 
     public String getCoverageBackend() {
-        return preferences.getString(KEY_COVERAGE_BACKEND, COVERAGE_BACKEND_AUTO);
+        String value = preferences.getString(KEY_COVERAGE_BACKEND, COVERAGE_BACKEND_AUTO);
+        if (COVERAGE_BACKEND_ADB.equals(value)) {
+            // La conexión por ADB inalámbrico se retiró: lo que quedó guardado usa Shizuku.
+            return COVERAGE_BACKEND_SHIZUKU;
+        }
+        return value;
     }
 
     public void setCoverageBackend(String backend) {

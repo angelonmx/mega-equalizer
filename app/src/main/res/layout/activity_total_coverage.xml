@@ -193,76 +193,22 @@
                             android:layout_height="wrap_content"
                             android:text="@string/coverage_backend_heading" />
 
-                        <RadioGroup
-                            android:id="@+id/groupBackend"
+                        <TextView
+                            android:id="@+id/textBackendSummary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/space_s"
-                            android:orientation="vertical">
+                            android:accessibilityLiveRegion="polite"
+                            android:textAppearance="?attr/textAppearanceBodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
 
-                            <com.google.android.material.radiobutton.MaterialRadioButton
-                                android:id="@+id/radioBackendAuto"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:minHeight="@dimen/touch_target"
-                                android:text="@string/coverage_backend_auto" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="40dp"
-                                android:text="@string/coverage_backend_auto_description"
-                                android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="?attr/colorOnSurfaceVariant" />
-
-                            <com.google.android.material.radiobutton.MaterialRadioButton
-                                android:id="@+id/radioShizuku"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_s"
-                                android:minHeight="@dimen/touch_target"
-                                android:text="@string/coverage_backend_shizuku" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="40dp"
-                                android:text="@string/coverage_backend_shizuku_description"
-                                android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="?attr/colorOnSurfaceVariant" />
-
-                            <com.google.android.material.radiobutton.MaterialRadioButton
-                                android:id="@+id/radioAdb"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_s"
-                                android:minHeight="@dimen/touch_target"
-                                android:text="@string/coverage_backend_adb" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="40dp"
-                                android:text="@string/coverage_backend_adb_description"
-                                android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="?attr/colorOnSurfaceVariant" />
-
-                            <com.google.android.material.radiobutton.MaterialRadioButton
-                                android:id="@+id/radioRoot"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_s"
-                                android:minHeight="@dimen/touch_target"
-                                android:text="@string/coverage_backend_root" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="40dp"
-                                android:text="@string/coverage_backend_root_description"
-                                android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="?attr/colorOnSurfaceVariant" />
-                        </RadioGroup>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/buttonBackend"
+                            style="@style/Widget.MegaEqualizer.Button.Secondary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_m"
+                            android:text="@string/coverage_backend_button" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
