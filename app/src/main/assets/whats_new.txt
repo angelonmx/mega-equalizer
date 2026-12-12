@@ -1,10 +1,5 @@
-Novedades de Mega Equalizer 2.1.0
+Novedades de Mega Equalizer 2.1.1
 
-• Los archivos exportados ya quedan con su extensión: .pbmeq un preset, .bpbmeq varios presets y .stnmeq el respaldo. Antes se les pegaba .json atrás. Los archivos viejos se siguen importando.
-• Cada preset conserva sus bandas y su rango de frecuencias al exportarlo, copiarlo o importarlo: ya no se recorta ni se reescala. La cantidad de bandas de Ajustes ahora es solo el valor por omisión de los presets nuevos.
-• Las bandas se guardan por frecuencia, así que cambiar la cantidad de bandas de un preset no corre las ganancias.
-• Nuevo ajuste "Aumento de decibelios" en Ajustes de ecualización: cuánto sube o baja cada pulsación en el editor, de 0.1 a 1 dB. Los botones y las acciones de TalkBack lo anuncian.
-• La copia de seguridad ahora lleva los presets con sus frecuencias, además de todas las preferencias y las asignaciones de preset a salida.
-• Ajustes queda en cuatro categorías: General, Apariencia, Ecualización y Datos y respaldo. Permisos y Cobertura total muestran su estado en la fila.
-• Cobertura total ya no ofrece "ADB inalámbrico", que no hacía nada: el método se elige en un diálogo entre Shizuku y root.
-• La lista de presets ocupa una sola fila: al tocar un preset se abre un diálogo con todas sus acciones. En Dispositivos solo aparecen las asignaciones que existen, y "Añadir asignación" va preguntando tipo de salida, dispositivo y preset.
+• La pantalla de Permisos ahora muestra un permiso por fila, con el texto resuelto: "Notificaciones permitidas. Haz clic para cambiar". Toca la fila para hacer lo que antes hacía el botón.
+• Con TalkBack cada fila se lee completa, con su estado y su acción, y anuncia "doble toque para activar".
+• Shizuku ya no aparece en Permisos porque su permiso se concede en Cobertura total. Shizuku sigue funcionando igual y su permiso se sigue pidiendo desde Cobertura total.
