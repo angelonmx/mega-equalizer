@@ -135,9 +135,6 @@ public class PresetEditorActivity extends BaseActivity {
         if (isNew) {
             // Every effect starts deactivated; each switch expands its own settings.
             preset.equalizerEnabled = false;
-        }
-        preset.ensureBandCount(repository.getBandCount());
-        if (isNew) {
             presetId = null;
         }
         toolbar.setTitle(isNew ? R.string.new_preset_title : R.string.edit_preset_title);
@@ -299,7 +296,7 @@ public class PresetEditorActivity extends BaseActivity {
         preampContainer.addView(preampControl);
 
         LinearLayout bandsContainer = findViewById(R.id.bandsContainer);
-        float[] frequencies = Preset.getFrequencies(preset.gains.length);
+        float[] frequencies = preset.frequencies();
         for (int band = 0; band < preset.gains.length; band++) {
             BandControlView control = new BandControlView(
                     this,
@@ -393,7 +390,11 @@ public class PresetEditorActivity extends BaseActivity {
                 TEMPLATE_GAINS[which],
                 0f
         );
-        float[] gains = template.gains;
+        float[] gains = template.resampleGains(
+                preset.gains.length,
+                preset.freqMinHz,
+                preset.freqMaxHz
+        );
         boolean previousLoading = loading;
         loading = true;
         switchEqualizer.setChecked(true);

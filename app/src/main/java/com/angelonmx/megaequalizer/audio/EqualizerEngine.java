@@ -250,13 +250,26 @@ public final class EqualizerEngine {
         engineLabel = "";
     }
 
+    /** Bandas que el motor aplicó de verdad, segun su propia configuracion. */
+    @RequiresApi(Build.VERSION_CODES.P)
+    private static int appliedDynamicsBands(DynamicsProcessing processor, int requested) {
+        try {
+            DynamicsProcessing.Eq preEq = processor.getPreEqByChannelIndex(0);
+            if (preEq != null && preEq.getBandCount() > 0) {
+                return preEq.getBandCount();
+            }
+        } catch (Throwable ignored) {
+            // Se informa la cantidad pedida.
+        }
+        return requested;
+    }
+
     private static Preset normalizePreset(Preset preset) {
         if (preset == null) {
             return null;
         }
-        Preset normalized = preset.copy();
-        normalized.ensureBandCount(Preset.getBandCount());
-        return normalized;
+        // Cada preset conserva su cantidad de bandas y su rango de frecuencias.
+        return preset.copy();
     }
 
     /**
@@ -393,7 +406,7 @@ public final class EqualizerEngine {
                     failedCategory = null;
                     engineLabel = context.getString(
                             com.angelonmx.megaequalizer.R.string.engine_dynamics_format,
-                            currentPreset.gains.length
+                            appliedDynamicsBands(processor, currentPreset.gains.length)
                     );
                     lastError = "";
                     return;
@@ -449,7 +462,7 @@ public final class EqualizerEngine {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && globalDynamics != null) {
             try {
-                float[] frequencies = Preset.getFrequencies(preset.gains.length);
+                float[] frequencies = preset.frequencies();
                 for (int i = 0; i < preset.gains.length; i++) {
                     DynamicsProcessing.EqBand band = new DynamicsProcessing.EqBand(
                             true,
@@ -494,7 +507,7 @@ public final class EqualizerEngine {
                 0,
                 true
         );
-        float[] frequencies = Preset.getFrequencies(preset.gains.length);
+        float[] frequencies = preset.frequencies();
         DynamicsProcessing.Eq eq = new DynamicsProcessing.Eq(
                 true,
                 true,
@@ -673,7 +686,7 @@ public final class EqualizerEngine {
         @RequiresApi(Build.VERSION_CODES.P)
         private boolean updateDynamics(Preset preset) {
             try {
-                float[] frequencies = Preset.getFrequencies(preset.gains.length);
+                float[] frequencies = preset.frequencies();
                 for (int i = 0; i < preset.gains.length; i++) {
                     dynamics.setPreEqBandAllChannelsTo(
                             i,

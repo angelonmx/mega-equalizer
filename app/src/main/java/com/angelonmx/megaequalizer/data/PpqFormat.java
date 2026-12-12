@@ -108,8 +108,10 @@ public final class PpqFormat {
         object.put("id", preset.id == null ? "" : preset.id);
         object.put("name", preset.name == null ? "" : preset.name);
         object.put("preamp_db", roundOneDecimal(preset.preamp));
+        object.put("freq_min_hz", Math.round(preset.freqMinHz * 10f) / 10d);
+        object.put("freq_max_hz", Math.round(preset.freqMaxHz * 10f) / 10d);
         JSONArray bands = new JSONArray();
-        float[] frequencies = Preset.getFrequencies(preset.gains.length);
+        float[] frequencies = preset.frequencies();
         for (int i = 0; i < preset.gains.length; i++) {
             JSONObject band = new JSONObject();
             band.put("freq_hz", Math.round(frequencies[i]));
@@ -250,8 +252,16 @@ public final class PpqFormat {
             throw new PpqException(context.getString(R.string.ppq_error_preset_bands, name));
         }
         Preset preset = Preset.fromBands(id, name, frequencies, values, (float) preamp);
+        double storedMin = object.optDouble("freq_min_hz", Double.NaN);
+        double storedMax = object.optDouble("freq_max_hz", Double.NaN);
+        if (Preset.isValidRange((float) storedMin, (float) storedMax)) {
+            preset.freqMinHz = (float) storedMin;
+            preset.freqMaxHz = (float) storedMax;
+        }
         preset.effectsEnabled = object.optBoolean("effectsEnabled", true);
         preset.equalizerEnabled = object.optBoolean("equalizerEnabled", preset.effectsEnabled);
+        preset.vibrationEnabled = object.optBoolean("vibrationEnabled", false);
+        preset.updatedAt = object.optLong("updatedAt", preset.updatedAt);
         return preset;
     }
 

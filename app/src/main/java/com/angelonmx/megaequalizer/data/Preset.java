@@ -8,14 +8,19 @@ import java.util.Arrays;
 
 /**
  * Configurable multi-band preset supporting from {@link #MIN_BANDS} (3) to
- * {@link #MAX_BANDS} (32) bands, defaulting to 20 standard bands.
+ * {@link #MAX_BANDS} (32) bands, defaulting to 20 standard bands. Cada preset
+ * guarda su cantidad de bandas y su rango de frecuencias ({@link #freqMinHz} y
+ * {@link #freqMaxHz}) y no los cambia al exportar, copiar o importar.
  * Gains are expressed in decibels, clamped to {@link #MIN_GAIN}..{@link #MAX_GAIN}
- * and rounded to {@link #GAIN_STEP}.
+ * and rounded to the configured step.
  */
 public final class Preset {
 
     public static final int MIN_BANDS = 3;
+    /** Maximo que ofrece el selector de Ajustes para presets nuevos. */
     public static final int MAX_BANDS = 32;
+    /** Limite interno al leer archivos: un preset guardado con mas bandas se respeta. */
+    public static final int MAX_PRESET_BANDS = 200;
     public static final int DEFAULT_BAND_COUNT = 20;
     public static final int BAND_COUNT = DEFAULT_BAND_COUNT;
 
@@ -86,6 +91,9 @@ public final class Preset {
     /** Vibración del preset: cada preset decide si hace vibrar el teléfono. Off por defecto. */
     public boolean vibrationEnabled;
     public long updatedAt;
+    /** Rango de frecuencias con el que se creó este preset. */
+    public float freqMinHz = DEFAULT_FREQ_MIN;
+    public float freqMaxHz = DEFAULT_FREQ_MAX;
 
     public Preset() {
         this(null, "", new float[getBandCount()], 0f, true);
@@ -96,7 +104,7 @@ public final class Preset {
     }
 
     public Preset(String id, String name, float[] gains, float preamp, boolean effectsEnabled) {
-        int count = sanitizeBandCount(gains != null && gains.length >= MIN_BANDS ? gains.length : getBandCount());
+        int count = clampPresetBands(gains != null && gains.length >= MIN_BANDS ? gains.length : getBandCount());
         this.id = id;
         this.name = name == null ? "" : name;
         this.gains = new float[count];
@@ -129,12 +137,50 @@ public final class Preset {
         activeBandCount = sanitizeBandCount(count);
     }
 
+    /** Limites que ofrece el selector de Ajustes, en Hz. */
+    public static final float MIN_FREQ_HZ = 20f;
+    public static final float MAX_FREQ_HZ = 20000f;
+    public static final float DEFAULT_FREQ_MIN = 20f;
+    public static final float DEFAULT_FREQ_MAX = 20000f;
+
+    /** Rango valido para un preset: cualquier frecuencia positiva con maximo mayor. */
+    public static boolean isValidRange(float minHz, float maxHz) {
+        return Float.isFinite(minHz) && Float.isFinite(maxHz) && minHz > 0f && maxHz > minHz;
+    }
+
+    /** Cantidad de bandas al leer un preset guardado; no recorta lo que trae el archivo. */
+    public static int clampPresetBands(int count) {
+        if (count < MIN_BANDS) {
+            return MIN_BANDS;
+        }
+        if (count > MAX_PRESET_BANDS) {
+            return MAX_PRESET_BANDS;
+        }
+        return count;
+    }
+
+    /** Band frequencies for a band count on the default range. */
     public static float[] getFrequencies(int count) {
-        int safeCount = sanitizeBandCount(count);
-        if (safeCount == STANDARD_20_FREQUENCIES.length) {
+        return frequenciesFor(count, DEFAULT_FREQ_MIN, DEFAULT_FREQ_MAX);
+    }
+
+    /** Band frequencies for a band count between two limits. */
+    public static float[] frequenciesFor(int count, float minHz, float maxHz) {
+        int safeCount = clampPresetBands(count);
+        float min = isValidRange(minHz, maxHz) ? minHz : DEFAULT_FREQ_MIN;
+        float max = isValidRange(minHz, maxHz) ? maxHz : DEFAULT_FREQ_MAX;
+        boolean standardRange = Math.abs(min - DEFAULT_FREQ_MIN) < 0.01f
+                && Math.abs(max - DEFAULT_FREQ_MAX) < 0.01f;
+        if (safeCount == STANDARD_20_FREQUENCIES.length && standardRange) {
             return Arrays.copyOf(STANDARD_20_FREQUENCIES, safeCount);
         }
-        return logSpacedFrequencies(safeCount);
+        return logSpacedFrequencies(safeCount, min, max);
+    }
+
+    /** Band frequencies of this preset, using its own count and range. */
+    public float[] frequencies() {
+        int count = gains == null || gains.length == 0 ? getBandCount() : gains.length;
+        return frequenciesFor(count, freqMinHz, freqMaxHz);
     }
 
     public Preset copy() {
@@ -142,17 +188,25 @@ public final class Preset {
         copy.equalizerEnabled = equalizerEnabled;
         copy.vibrationEnabled = vibrationEnabled;
         copy.updatedAt = updatedAt;
+        copy.freqMinHz = freqMinHz;
+        copy.freqMaxHz = freqMaxHz;
         return copy;
     }
 
+    /** Changes the band count of this preset, resampling by frequency. */
     public void ensureBandCount(int targetCount) {
-        int safe = sanitizeBandCount(targetCount);
+        int safe = clampPresetBands(targetCount);
         if (this.gains != null && this.gains.length == safe) {
             return;
         }
-        float[] oldFreqs = getFrequencies(this.gains == null ? safe : this.gains.length);
-        float[] newFreqs = getFrequencies(safe);
-        this.gains = resample(oldFreqs, this.gains == null ? new float[safe] : this.gains, oldFreqs.length, newFreqs);
+        this.gains = resampleGains(safe, freqMinHz, freqMaxHz);
+    }
+
+    /** Returns these gains resampled onto another band count and range. */
+    public float[] resampleGains(int targetCount, float targetMinHz, float targetMaxHz) {
+        float[] source = frequencies();
+        float[] values = gains == null ? new float[0] : gains;
+        return resample(source, values, values.length, frequenciesFor(targetCount, targetMinHz, targetMaxHz));
     }
 
     public static float clamp(float value) {
@@ -178,7 +232,7 @@ public final class Preset {
         if (!equalizerEnabled) {
             return 0f;
         }
-        float[] freqs = getFrequencies(gains.length);
+        float[] freqs = frequencies();
         if (frequency <= freqs[0]) {
             return gains[0];
         }
@@ -212,9 +266,25 @@ public final class Preset {
         int count = frequencies == null || values == null
                 ? 0
                 : Math.min(frequencies.length, values.length);
-        float[] targetFreqs = getFrequencies(getBandCount());
-        float[] gains = resample(frequencies, values, count, targetFreqs);
-        return new Preset(id, name, gains, preamp, true);
+        if (count == 0) {
+            return new Preset(id, name, new float[getBandCount()], preamp, true);
+        }
+        float min = Float.MAX_VALUE;
+        float max = -Float.MAX_VALUE;
+        float[] gains = new float[count];
+        for (int i = 0; i < count; i++) {
+            gains[i] = snapGain(values[i]);
+            if (frequencies[i] > 0f) {
+                min = Math.min(min, frequencies[i]);
+                max = Math.max(max, frequencies[i]);
+            }
+        }
+        Preset preset = new Preset(id, name, gains, preamp, true);
+        if (isValidRange(min, max)) {
+            preset.freqMinHz = min;
+            preset.freqMaxHz = max;
+        }
+        return preset;
     }
 
     /**
@@ -232,7 +302,9 @@ public final class Preset {
         object.put("vibrationEnabled", vibrationEnabled);
         object.put("updatedAt", updatedAt);
         object.put("bandCount", gains.length);
-        float[] frequencies = getFrequencies(gains.length);
+        object.put("freq_min_hz", freqMinHz);
+        object.put("freq_max_hz", freqMaxHz);
+        float[] frequencies = frequencies();
         JSONArray gainArray = new JSONArray();
         JSONArray bandArray = new JSONArray();
         for (int i = 0; i < gains.length; i++) {
@@ -256,10 +328,11 @@ public final class Preset {
         float preamp = (float) object.optDouble("preamp", 0d);
         boolean effectsEnabled = object.optBoolean("effectsEnabled", true);
 
-        int desiredCount = getBandCount();
-        float[] gains = new float[desiredCount];
-        float[] targetFreqs = getFrequencies(desiredCount);
+        float minHz = (float) object.optDouble("freq_min_hz", Double.NaN);
+        float maxHz = (float) object.optDouble("freq_max_hz", Double.NaN);
+        boolean hasRange = isValidRange(minHz, maxHz);
 
+        float[] gains = null;
         JSONArray bands = object.optJSONArray("bands");
         if (bands != null && bands.length() > 0) {
             float[] frequencies = new float[bands.length()];
@@ -280,27 +353,60 @@ public final class Preset {
                 count++;
             }
             if (count > 0) {
-                gains = resample(frequencies, values, count, targetFreqs);
+                // Las bandas guardadas mandan: el preset conserva su cantidad y su rango.
+                gains = new float[count];
+                float low = Float.MAX_VALUE;
+                float high = -Float.MAX_VALUE;
+                for (int i = 0; i < count; i++) {
+                    gains[i] = snapGain(values[i]);
+                    low = Math.min(low, frequencies[i]);
+                    high = Math.max(high, frequencies[i]);
+                }
+                if (!hasRange && isValidRange(low, high)) {
+                    minHz = low;
+                    maxHz = high;
+                    hasRange = true;
+                }
             }
-        } else {
+        }
+        if (gains == null) {
             JSONArray gainArray = object.optJSONArray("gains");
             if (gainArray != null && gainArray.length() > 0) {
                 float[] stored = new float[gainArray.length()];
                 for (int i = 0; i < stored.length; i++) {
                     stored[i] = (float) gainArray.optDouble(i, 0d);
                 }
-                gains = migrateGains(stored, targetFreqs);
+                gains = migrateGains(stored, minHz, maxHz, hasRange);
             }
+        }
+        if (gains == null) {
+            gains = new float[getBandCount()];
         }
 
         Preset preset = new Preset(id, name, gains, preamp, effectsEnabled);
+        if (hasRange) {
+            preset.freqMinHz = minHz;
+            preset.freqMaxHz = maxHz;
+        }
         preset.equalizerEnabled = object.optBoolean("equalizerEnabled", effectsEnabled);
         preset.vibrationEnabled = object.optBoolean("vibrationEnabled", false);
         preset.updatedAt = object.optLong("updatedAt", System.currentTimeMillis());
         return preset;
     }
 
-    private static float[] migrateGains(float[] stored, float[] targetFreqs) {
+    private static float[] migrateGains(
+            float[] stored,
+            float minHz,
+            float maxHz,
+            boolean hasRange
+    ) {
+        float low = hasRange ? minHz : DEFAULT_FREQ_MIN;
+        float high = hasRange ? maxHz : DEFAULT_FREQ_MAX;
+        float[] targetFreqs = frequenciesFor(stored.length, low, high);
+        if (stored.length == LEGACY_FREQUENCIES.length && !hasRange) {
+            // Presets de la 1.x: diez bandas por octava desde 31 Hz.
+            return resample(LEGACY_FREQUENCIES, stored, stored.length, targetFreqs);
+        }
         if (stored.length == targetFreqs.length) {
             float[] result = new float[targetFreqs.length];
             for (int i = 0; i < targetFreqs.length; i++) {
@@ -308,23 +414,20 @@ public final class Preset {
             }
             return result;
         }
-        if (stored.length == LEGACY_FREQUENCIES.length) {
-            return resample(LEGACY_FREQUENCIES, stored, stored.length, targetFreqs);
-        }
-        return resample(getFrequencies(stored.length), stored, stored.length, targetFreqs);
+        return resample(targetFreqs, stored, stored.length, targetFreqs);
     }
 
-    private static float[] logSpacedFrequencies(int count) {
+    private static float[] logSpacedFrequencies(int count, float minHz, float maxHz) {
         float[] result = new float[Math.max(count, 0)];
         if (count <= 0) {
             return result;
         }
         if (count == 1) {
-            result[0] = FREQUENCIES[0];
+            result[0] = minHz;
             return result;
         }
-        double minimum = Math.log10(FREQUENCIES[0]);
-        double maximum = Math.log10(FREQUENCIES[FREQUENCIES.length - 1]);
+        double minimum = Math.log10(minHz);
+        double maximum = Math.log10(maxHz);
         for (int i = 0; i < count; i++) {
             double value = minimum + (maximum - minimum) * i / (count - 1d);
             result[i] = (float) Math.pow(10d, value);

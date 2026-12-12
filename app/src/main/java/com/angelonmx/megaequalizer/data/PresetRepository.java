@@ -982,7 +982,6 @@ public final class PresetRepository {
                 throw new org.json.JSONException("Invalid preset in full backup");
             }
             Preset p = Preset.fromJson(pObj);
-            p.ensureBandCount(bands);
             imported.add(p);
         }
 
