@@ -355,6 +355,17 @@
     <string name="apps_requires_accessibility">Los perfiles por aplicación están desactivados hasta que actives el servicio de accesibilidad.</string>
     <string name="apps_experimental_note">Consejo: si la app reproduce audio en segundo plano y cambias a otra aplicación, el perfil puede dejar de aplicarse. Los presets de dispositivos siguen funcionando.</string>
     <string name="settings_title">Ajustes</string>
+    <string name="settings_categories_heading">Categorías</string>
+    <string name="settings_category_general">General</string>
+    <string name="settings_category_general_description">Ecualizador activado, inicio al encender, anuncios, permisos, cobertura total y actualización automática</string>
+    <string name="settings_category_appearance">Apariencia</string>
+    <string name="settings_category_appearance_description">Tema y color de acento</string>
+    <string name="settings_category_equalization">Ecualización</string>
+    <string name="settings_category_equalization_description">Cantidad de bandas, rango de ganancia y aumento de decibelios</string>
+    <string name="settings_category_data">Datos y respaldo</string>
+    <string name="settings_category_data_description">Exportar e importar la copia de seguridad, y restablecer todo</string>
+    <string name="theme_changed_format">Tema: %1$s</string>
+    <string name="accent_changed_format">Color de acento: %1$s</string>
     <string name="settings_accessibility_heading">Accesibilidad</string>
     <string name="settings_accessibility_explanation">El servicio de accesibilidad es opcional. Mantiene activo el motor global, que procesa la mezcla completa (incluido el canal de accesibilidad de TalkBack) cuando el dispositivo lo permite, y detecta la aplicación en primer plano para aplicar sus perfiles. No lee el texto ni el contenido de la pantalla, no usa captura de pantalla y no envía información a Internet.</string>
     <string name="settings_notifications_heading">Notificaciones</string>

@@ -90,6 +90,26 @@
             android:label="@string/settings_title" />
 
         <activity
+            android:name=".SettingsGeneralActivity"
+            android:exported="false"
+            android:label="@string/settings_category_general" />
+
+        <activity
+            android:name=".SettingsAppearanceActivity"
+            android:exported="false"
+            android:label="@string/settings_category_appearance" />
+
+        <activity
+            android:name=".SettingsEqualizationActivity"
+            android:exported="false"
+            android:label="@string/settings_category_equalization" />
+
+        <activity
+            android:name=".SettingsDataActivity"
+            android:exported="false"
+            android:label="@string/settings_category_data" />
+
+        <activity
             android:name=".PermissionsActivity"
             android:exported="false"
             android:label="@string/permissions_title" />
