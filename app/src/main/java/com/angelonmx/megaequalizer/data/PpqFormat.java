@@ -3,6 +3,7 @@ package com.angelonmx.megaequalizer.data;
 import android.content.Context;
 import android.text.TextUtils;
 
+import com.angelonmx.megaequalizer.BuildConfig;
 import com.angelonmx.megaequalizer.R;
 
 import org.json.JSONArray;
@@ -25,12 +26,18 @@ import java.util.TimeZone;
  * {
  *   "format": "ppq",
  *   "version": 1,
+ *   "app": "mega-equalizer",
+ *   "app_version": "2.0.15",
  *   "exported_at": "2026-11-29T12:00:00Z",
  *   "presets": [
  *     {
  *       "id": "…",
  *       "name": "…",
  *       "preamp_db": 0.0,
+ *       "effectsEnabled": true,
+ *       "equalizerEnabled": true,
+ *       "vibrationEnabled": false,
+ *       "updatedAt": 1764374400000,
  *       "bands": [
  *         { "freq_hz": 20, "gain_db": 0.0 }
  *       ]
@@ -46,7 +53,17 @@ public final class PpqFormat {
 
     public static final String FORMAT = "ppq";
     public static final int VERSION = 1;
+    /** Tipo MIME del contenido: el contenedor exportado es JSON. */
     public static final String MIME_TYPE = "application/json";
+    /**
+     * Tipos MIME con los que se crean los archivos. El proveedor de documentos agrega al
+     * nombre la extensión que corresponde al tipo MIME pedido, así que con
+     * "application/json" el archivo terminaba como "preset.pbmeq.json". Estos tipos son
+     * propios de la app y no tienen extensión asociada, por lo que el nombre se guarda
+     * tal como se escribe.
+     */
+    public static final String PRESET_MIME_TYPE = "application/vnd.angelonmx.megaequalizer.preset";
+    public static final String BUNDLE_MIME_TYPE = "application/vnd.angelonmx.megaequalizer.presets";
     public static final String EXTENSION = ".pbmeq";
     public static final String BUNDLE_EXTENSION = ".bpbmeq";
 
@@ -70,6 +87,8 @@ public final class PpqFormat {
         JSONObject root = new JSONObject();
         root.put("format", FORMAT);
         root.put("version", VERSION);
+        root.put("app", "mega-equalizer");
+        root.put("app_version", BuildConfig.VERSION_NAME);
         root.put("exported_at", utcNow());
         JSONArray array = new JSONArray();
         if (presets != null) {
@@ -89,8 +108,10 @@ public final class PpqFormat {
         object.put("id", preset.id == null ? "" : preset.id);
         object.put("name", preset.name == null ? "" : preset.name);
         object.put("preamp_db", roundOneDecimal(preset.preamp));
+        object.put("freq_min_hz", Math.round(preset.freqMinHz * 10f) / 10d);
+        object.put("freq_max_hz", Math.round(preset.freqMaxHz * 10f) / 10d);
         JSONArray bands = new JSONArray();
-        float[] frequencies = Preset.getFrequencies(preset.gains.length);
+        float[] frequencies = preset.frequencies();
         for (int i = 0; i < preset.gains.length; i++) {
             JSONObject band = new JSONObject();
             band.put("freq_hz", Math.round(frequencies[i]));
@@ -100,6 +121,8 @@ public final class PpqFormat {
         object.put("bands", bands);
         object.put("effectsEnabled", preset.effectsEnabled);
         object.put("equalizerEnabled", preset.equalizerEnabled);
+        object.put("vibrationEnabled", preset.vibrationEnabled);
+        object.put("updatedAt", preset.updatedAt);
         return object;
     }
 
@@ -229,8 +252,16 @@ public final class PpqFormat {
             throw new PpqException(context.getString(R.string.ppq_error_preset_bands, name));
         }
         Preset preset = Preset.fromBands(id, name, frequencies, values, (float) preamp);
+        double storedMin = object.optDouble("freq_min_hz", Double.NaN);
+        double storedMax = object.optDouble("freq_max_hz", Double.NaN);
+        if (Preset.isValidRange((float) storedMin, (float) storedMax)) {
+            preset.freqMinHz = (float) storedMin;
+            preset.freqMaxHz = (float) storedMax;
+        }
         preset.effectsEnabled = object.optBoolean("effectsEnabled", true);
         preset.equalizerEnabled = object.optBoolean("equalizerEnabled", preset.effectsEnabled);
+        preset.vibrationEnabled = object.optBoolean("vibrationEnabled", false);
+        preset.updatedAt = object.optLong("updatedAt", preset.updatedAt);
         return preset;
     }
 

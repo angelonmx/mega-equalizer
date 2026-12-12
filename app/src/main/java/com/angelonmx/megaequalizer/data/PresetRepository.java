@@ -47,6 +47,7 @@ public final class PresetRepository {
     public static final String KEY_ACCENT_THEME = "accent_theme";
     public static final String KEY_START_ON_BOOT = "start_on_boot";
     public static final String KEY_GAIN_RANGE_DB = "gain_range_db";
+    public static final String KEY_GAIN_STEP_DB = "gain_step_db";
     public static final String KEY_ANNOUNCEMENTS_VERBOSE = "announcements_verbose";
     public static final String KEY_BAND_COUNT = "band_count";
     public static final String KEY_LAST_UPDATE_CHECK = "last_update_check";
@@ -101,6 +102,7 @@ public final class PresetRepository {
             preferences.edit().putBoolean(KEY_ENABLED, true).apply();
         }
         migrateVibrationTargets();
+        Preset.setGainStep(getGainStepDb());
     }
 
     public static PresetRepository get(Context context) {
@@ -804,7 +806,12 @@ public final class PresetRepository {
     }
 
     public String getCoverageBackend() {
-        return preferences.getString(KEY_COVERAGE_BACKEND, COVERAGE_BACKEND_AUTO);
+        String value = preferences.getString(KEY_COVERAGE_BACKEND, COVERAGE_BACKEND_AUTO);
+        if (COVERAGE_BACKEND_ADB.equals(value)) {
+            // La conexión por ADB inalámbrico se retiró: lo que quedó guardado usa Shizuku.
+            return COVERAGE_BACKEND_SHIZUKU;
+        }
+        return value;
     }
 
     public void setCoverageBackend(String backend) {
@@ -898,6 +905,21 @@ public final class PresetRepository {
         Preset.setGainLimit(safe);
     }
 
+    /** dB step of the editor controls (0.1..1, default 0.5). Pushes it to Preset. */
+    public float getGainStepDb() {
+        float step = Preset.sanitizeGainStep(
+                preferences.getFloat(KEY_GAIN_STEP_DB, Preset.DEFAULT_GAIN_STEP)
+        );
+        Preset.setGainStep(step);
+        return step;
+    }
+
+    public void setGainStepDb(float stepDb) {
+        float safe = Preset.sanitizeGainStep(stepDb);
+        preferences.edit().putFloat(KEY_GAIN_STEP_DB, safe).apply();
+        Preset.setGainStep(safe);
+    }
+
     public int getBandCount() {
         int count = Preset.sanitizeBandCount(preferences.getInt(KEY_BAND_COUNT, Preset.DEFAULT_BAND_COUNT));
         Preset.setBandCount(count);
@@ -910,9 +932,16 @@ public final class PresetRepository {
         preferences.edit().putInt(KEY_BAND_COUNT, safe).commit();
     }
 
+    /** Marca del respaldo completo dentro del JSON. */
+    public static final String BACKUP_FORMAT = "mega_equalizer_full_backup";
+    /** Tipo MIME con el que se crea el archivo de respaldo completo. */
+    public static final String BACKUP_MIME_TYPE = "application/vnd.angelonmx.megaequalizer.backup";
+    public static final String BACKUP_EXTENSION = ".stnmeq";
+    public static final String BACKUP_FILE_NAME = "mega-equalizer-backup" + BACKUP_EXTENSION;
+
     public org.json.JSONObject exportFullBackupJson() throws org.json.JSONException {
         org.json.JSONObject root = new org.json.JSONObject();
-        root.put("format", "mega_equalizer_full_backup");
+        root.put("format", BACKUP_FORMAT);
         root.put("version", 1);
         root.put("enabled", isEnabled());
         root.put("themeMode", getThemeMode());
@@ -943,7 +972,7 @@ public final class PresetRepository {
         }
         org.json.JSONArray presetArray = root.optJSONArray("presets");
         org.json.JSONObject prefsObj = root.optJSONObject("preferences");
-        if (!"mega_equalizer_full_backup".equals(root.optString("format"))
+        if (!BACKUP_FORMAT.equals(root.optString("format"))
                 || root.optInt("version", -1) != 1
                 || presetArray == null
                 || prefsObj == null) {
@@ -958,7 +987,6 @@ public final class PresetRepository {
                 throw new org.json.JSONException("Invalid preset in full backup");
             }
             Preset p = Preset.fromJson(pObj);
-            p.ensureBandCount(bands);
             imported.add(p);
         }
 
@@ -984,6 +1012,8 @@ public final class PresetRepository {
         editor.putInt(KEY_BAND_COUNT, bands);
         editor.commit();
         setBandCount(bands);
+        Preset.setGainLimit(getGainRangeDb());
+        Preset.setGainStep(getGainStepDb());
         writePresets(imported);
 
         if (root.has("enabled")) {

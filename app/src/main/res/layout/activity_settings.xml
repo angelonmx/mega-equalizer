@@ -41,7 +41,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/space_s"
-                    android:text="@string/settings_subsection_general" />
+                    android:text="@string/settings_categories_heading" />
 
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.MegaEqualizer.Card"
@@ -52,395 +52,34 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
+                        android:paddingStart="@dimen/card_padding"
+                        android:paddingEnd="@dimen/card_padding">
 
-                        <TextView
-                            style="@style/Widget.MegaEqualizer.SectionHeading"
+                        <include
+                            android:id="@+id/rowCategoryGeneral"
+                            layout="@layout/view_settings_link_row"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_service_heading" />
+                            android:layout_height="wrap_content" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchEqualizerEnabled"
+                        <include
+                            android:id="@+id/rowCategoryAppearance"
+                            layout="@layout/view_settings_link_row"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:minHeight="@dimen/touch_target"
-                            android:text="@string/eq_switch_label"
-                            android:contentDescription="@string/eq_switch_description"
-                            android:textAppearance="?attr/textAppearanceTitleMedium" />
+                            android:layout_height="wrap_content" />
 
-                        <TextView
+                        <include
+                            android:id="@+id/rowCategoryEqualization"
+                            layout="@layout/view_settings_link_row"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_xs"
-                            android:text="@string/settings_service_explanation"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
+                            android:layout_height="wrap_content" />
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchStartOnBoot"
+                        <include
+                            android:id="@+id/rowCategoryData"
+                            layout="@layout/view_settings_link_row"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:minHeight="@dimen/touch_target"
-                            android:text="@string/settings_start_on_boot"
-                            android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_start_on_boot_description"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
+                            android:layout_height="wrap_content" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.MegaEqualizer.Card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
-
-                        <TextView
-                            style="@style/Widget.MegaEqualizer.SectionHeading"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/permissions_title" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/permissions_intro"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonPermissions"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_m"
-                            android:text="@string/manage_permissions" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-<com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.MegaEqualizer.Card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
-
-                        <TextView
-                            style="@style/Widget.MegaEqualizer.SectionHeading"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_theme_heading" />
-
-                        <TextView
-                            android:id="@+id/textThemeSummary"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:textColor="?attr/colorOnSurface" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonTheme"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_m"
-                            android:text="@string/theme_dialog_title" />
-
-                        <TextView
-                            android:id="@+id/textAccentSummary"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_m"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:textColor="?attr/colorOnSurface" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonAccent"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/accent_dialog_title" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.MegaEqualizer.Card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
-
-                        <TextView
-                            style="@style/Widget.MegaEqualizer.SectionHeading"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_announcements_heading" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchAnnouncements"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:minHeight="@dimen/touch_target"
-                            android:text="@string/announcements_verbose_switch"
-                            android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/announcements_verbose_description"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <TextView
-                    style="@style/Widget.MegaEqualizer.SectionHeading"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_l"
-                    android:layout_marginBottom="@dimen/space_s"
-                    android:text="@string/settings_subsection_equalizer" />
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.MegaEqualizer.Card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
-
-                        <TextView
-                            android:id="@+id/textBandCount"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:accessibilityLiveRegion="polite"
-                            android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonBandCount"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/band_count_label" />
-
-                        <TextView
-                            android:id="@+id/textGainRange"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_m"
-                            android:accessibilityLiveRegion="polite"
-                            android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonGainRange"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/gain_range_label" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/gain_range_note"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/settings_audio_compatibility_note"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.MegaEqualizer.Card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
-
-                        <TextView
-                            style="@style/Widget.MegaEqualizer.SectionHeading"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_coverage_heading" />
-
-                        <TextView
-                            android:id="@+id/textCoverageSummary"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:accessibilityLiveRegion="polite"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:textColor="?attr/colorOnSurface" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/settings_coverage_explanation"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonCoverage"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_m"
-                            android:text="@string/settings_coverage_button" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-
-                <TextView
-                    style="@style/Widget.MegaEqualizer.SectionHeading"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_l"
-                    android:layout_marginBottom="@dimen/space_s"
-                    android:text="@string/settings_subsection_updates" />
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.MegaEqualizer.Card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
-
-                        <TextView
-                            style="@style/Widget.MegaEqualizer.SectionHeading"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_updates_heading" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchAutoUpdate"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:minHeight="@dimen/touch_target"
-                            android:text="@string/auto_update_switch"
-                            android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/auto_update_description"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonOpenUpdates"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_m"
-                            android:text="@string/settings_open_updates" />
-
-
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-
-                <TextView
-                    style="@style/Widget.MegaEqualizer.SectionHeading"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_l"
-                    android:layout_marginBottom="@dimen/space_s"
-                    android:text="@string/settings_subsection_data" />
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.MegaEqualizer.Card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
-
-                        <TextView
-                            style="@style/Widget.MegaEqualizer.SectionHeading"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_data_heading" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonExportBackup"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/export_full_backup" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonImportBackup"
-                            style="@style/Widget.MegaEqualizer.Button.Secondary"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_xs"
-                            android:text="@string/import_full_backup" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/buttonReset"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_s"
-                            android:text="@string/reset_all"
-                            android:textColor="?attr/colorError" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
             </LinearLayout>
         </ScrollView>
     </LinearLayout>

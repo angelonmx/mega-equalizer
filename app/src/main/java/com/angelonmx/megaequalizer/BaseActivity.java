@@ -90,6 +90,22 @@ public abstract class BaseActivity extends AppCompatActivity {
         return toolbar;
     }
 
+    /**
+     * Barra de una pantalla de categoría de Ajustes: flecha Atrás con su etiqueta,
+     * el título de la categoría y el foco inicial para que TalkBack lo lea al entrar.
+     */
+    protected MaterialToolbar setupCategoryToolbar(int titleRes) {
+        MaterialToolbar toolbar = setupBackToolbar();
+        if (toolbar != null) {
+            toolbar.setTitle(titleRes);
+            toolbar.setContentDescription(getString(titleRes));
+            toolbar.setFocusable(true);
+            toolbar.setFocusableInTouchMode(true);
+            toolbar.requestFocus();
+        }
+        return toolbar;
+    }
+
     protected MaterialToolbar setupDrawerToolbar(int activeNavId) {
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         View root = findViewById(R.id.root);

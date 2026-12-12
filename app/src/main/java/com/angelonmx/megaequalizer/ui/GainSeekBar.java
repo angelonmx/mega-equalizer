@@ -15,7 +15,8 @@ import com.angelonmx.megaequalizer.data.Preset;
 /**
  * SeekBar with decibel semantics and explicit accessibility actions. Screen
  * readers hear the actual gain instead of an internal slider position. The
- * control moves in 0.5 dB steps inside the configured gain range.
+ * control moves in the configured dB step (0.5 dB by default, see
+ * {@link Preset#getGainStep()}) inside the configured gain range.
  */
 public class GainSeekBar extends AppCompatSeekBar {
 
@@ -26,7 +27,7 @@ public class GainSeekBar extends AppCompatSeekBar {
     private static final int ACTION_GAIN_UP = 0x01020001;
     private static final int ACTION_GAIN_DOWN = 0x01020002;
 
-    private static final float STEP_DB = Preset.GAIN_STEP;
+    private float stepDb = Preset.getGainStep();
 
     private float minDb = -Preset.getGainLimit();
     private float maxDb = Preset.getGainLimit();
@@ -51,7 +52,7 @@ public class GainSeekBar extends AppCompatSeekBar {
     }
 
     private void initialize() {
-        setMax(Math.round((maxDb - minDb) / STEP_DB));
+        setMax(Math.round((maxDb - minDb) / stepDb));
         setProgress(progressForGain(0f));
         setSplitTrack(false);
         super.setOnSeekBarChangeListener(new OnSeekBarChangeListener() {
@@ -84,8 +85,28 @@ public class GainSeekBar extends AppCompatSeekBar {
     }
 
     public float getGain() {
-        float raw = minDb + getProgress() * STEP_DB;
+        float raw = minDb + getProgress() * stepDb;
         return Preset.snapGain(Math.max(minDb, Math.min(maxDb, raw)));
+    }
+
+    /** dB step of the control. */
+    public float getStepDb() {
+        return stepDb;
+    }
+
+    /** Changes the dB step (0.1..1) keeping the current gain. */
+    public void setStepDb(float newStepDb) {
+        float safe = Preset.sanitizeGainStep(newStepDb);
+        if (Math.abs(safe - stepDb) < 0.0001f) {
+            return;
+        }
+        float gain = getGain();
+        stepDb = safe;
+        internalChange = true;
+        setMax(Math.round((maxDb - minDb) / stepDb));
+        setProgress(progressForGain(gain));
+        internalChange = false;
+        updateAccessibilityDescription();
     }
 
     /** Changes the editable ±dB range; the current value clamps into it. */
@@ -93,7 +114,7 @@ public class GainSeekBar extends AppCompatSeekBar {
         float safe = Math.max(1f, Math.min(Preset.MAX_GAIN, Math.abs(newMaxDb)));
         minDb = -safe;
         maxDb = safe;
-        setMax(Math.round((maxDb - minDb) / STEP_DB));
+        setMax(Math.round((maxDb - minDb) / stepDb));
         if (getGain() > maxDb || getGain() < minDb) {
             setGain(getGain(), true);
         } else {
@@ -138,24 +159,25 @@ public class GainSeekBar extends AppCompatSeekBar {
                 getGain()
         ));
         info.setContentDescription(getAccessibilityDescription());
+        String stepText = GainText.number(stepDb);
         info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
                 ACTION_GAIN_UP,
-                getContext().getString(R.string.gain_action_up)
+                getContext().getString(R.string.gain_action_up_format, stepText)
         ));
         info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
                 ACTION_GAIN_DOWN,
-                getContext().getString(R.string.gain_action_down)
+                getContext().getString(R.string.gain_action_down_format, stepText)
         ));
     }
 
     @Override
     public boolean performAccessibilityAction(int action, Bundle arguments) {
         if (action == ACTION_GAIN_UP || action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
-            changeGainBy(STEP_DB);
+            changeGainBy(stepDb);
             return true;
         }
         if (action == ACTION_GAIN_DOWN || action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
-            changeGainBy(-STEP_DB);
+            changeGainBy(-stepDb);
             return true;
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N
@@ -172,7 +194,7 @@ public class GainSeekBar extends AppCompatSeekBar {
     }
 
     private int progressForGain(float gain) {
-        return Math.round((gain - minDb) / STEP_DB);
+        return Math.round((gain - minDb) / stepDb);
     }
 
     private void updateAccessibilityDescription() {

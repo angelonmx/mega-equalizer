@@ -14,7 +14,6 @@ import com.angelonmx.megaequalizer.R;
 import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.util.TalkBackActions;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 
@@ -33,7 +32,7 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
 
         void onDelete(Preset preset);
 
-        void onMore(Preset preset, View anchor);
+        void onPresetActions(Preset preset);
 
         void onSelectionChanged(int selectedCount);
     }
@@ -160,11 +159,6 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
                     TextUtils.join(", ", labels)
             ));
         }
-        holder.more.setContentDescription(context.getString(
-                R.string.more_options,
-                preset.name
-        ));
-
         boolean selected = selectedIds.contains(preset.id);
         holder.checkPreset.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
         holder.checkPreset.setChecked(selected);
@@ -172,7 +166,6 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
                 R.string.select_preset_description_format,
                 preset.name
         ));
-        holder.more.setVisibility(selectionMode ? View.GONE : View.VISIBLE);
 
         String description = preset.name + ". "
                 + holder.summary.getText() + ". " + holder.devices.getText();
@@ -186,11 +179,10 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
             if (selectionMode) {
                 toggleSelection(preset);
             } else {
-                listener.onEdit(preset);
+                listener.onPresetActions(preset);
             }
         });
         holder.checkPreset.setOnClickListener(view -> toggleSelection(preset));
-        holder.more.setOnClickListener(view -> listener.onMore(preset, view));
 
         if (selectionMode) {
             TalkBackActions.apply(holder.card, new CharSequence[0], new Runnable[0]);
@@ -226,7 +218,6 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
         final TextView name;
         final TextView summary;
         final TextView devices;
-        final MaterialButton more;
 
         Holder(@NonNull View itemView) {
             super(itemView);
@@ -235,7 +226,6 @@ public class PresetAdapter extends RecyclerView.Adapter<PresetAdapter.Holder> {
             name = itemView.findViewById(R.id.textPresetName);
             summary = itemView.findViewById(R.id.textPresetSummary);
             devices = itemView.findViewById(R.id.textPresetDevices);
-            more = itemView.findViewById(R.id.buttonMore);
         }
     }
 }

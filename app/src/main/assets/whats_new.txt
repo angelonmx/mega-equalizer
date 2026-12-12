@@ -1,7 +1,10 @@
-Novedades de Mega Equalizer 2.0.15
+Novedades de Mega Equalizer 2.1.0
 
-• La vibración ahora va dentro de cada preset: casilla "Vibración con este preset" en la configuración del preset, después del ecualizador.
-• Cada preset tiene la suya y viene apagada en todos. Como los presets se asignan a cada salida, la vibración sigue al preset: la de los auriculares puede vibrar y la del altavoz no.
-• Sigue sin vibrar con un altavoz Bluetooth ni durante las llamadas, y usa HapticGenerator de Android 12 o superior. Si el teléfono no lo trae, el interruptor aparece deshabilitado con la explicación.
-• La lista de presets marca "Vibración activada" en los que la tienen encendida.
-• La casilla por dispositivo de la versión anterior ya no está: si la tenías encendida en una salida, se pasa al preset asignado a esa salida.
+• Los archivos exportados ya quedan con su extensión: .pbmeq un preset, .bpbmeq varios presets y .stnmeq el respaldo. Antes se les pegaba .json atrás. Los archivos viejos se siguen importando.
+• Cada preset conserva sus bandas y su rango de frecuencias al exportarlo, copiarlo o importarlo: ya no se recorta ni se reescala. La cantidad de bandas de Ajustes ahora es solo el valor por omisión de los presets nuevos.
+• Las bandas se guardan por frecuencia, así que cambiar la cantidad de bandas de un preset no corre las ganancias.
+• Nuevo ajuste "Aumento de decibelios" en Ajustes de ecualización: cuánto sube o baja cada pulsación en el editor, de 0.1 a 1 dB. Los botones y las acciones de TalkBack lo anuncian.
+• La copia de seguridad ahora lleva los presets con sus frecuencias, además de todas las preferencias y las asignaciones de preset a salida.
+• Ajustes queda en cuatro categorías: General, Apariencia, Ecualización y Datos y respaldo. Permisos y Cobertura total muestran su estado en la fila.
+• Cobertura total ya no ofrece "ADB inalámbrico", que no hacía nada: el método se elige en un diálogo entre Shizuku y root.
+• La lista de presets ocupa una sola fila: al tocar un preset se abre un diálogo con todas sus acciones. En Dispositivos solo aparecen las asignaciones que existen, y "Añadir asignación" va preguntando tipo de salida, dispositivo y preset.
