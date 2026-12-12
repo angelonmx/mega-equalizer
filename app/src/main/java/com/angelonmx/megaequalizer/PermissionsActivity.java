@@ -2,11 +2,12 @@ package com.angelonmx.megaequalizer;
 
 import android.Manifest;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.View;
+import android.provider.Settings;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -16,7 +17,11 @@ import androidx.core.content.ContextCompat;
 
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.util.AccessibilityUtils;
-/** Shows permission states and provides the appropriate system actions. */
+
+/**
+ * Shows one row per permission with its resolved state and opens the matching system screen
+ * when the row is tapped.
+ */
 public class PermissionsActivity extends BaseActivity {
 
     private static final String KEY_NOTIFICATION_PERMISSION_REQUESTED =
@@ -26,13 +31,12 @@ public class PermissionsActivity extends BaseActivity {
 
     private ActivityResultLauncher<String> notificationPermissionLauncher;
     private ActivityResultLauncher<String> bluetoothPermissionLauncher;
-    private View notificationRow;
-    private View bluetoothRow;
-    private View batteryRow;
-    private View installerRow;
-    private View accessibilityRow;
-    private View audioRow;
-    private View shizukuRow;
+    private TextView notificationRow;
+    private TextView bluetoothRow;
+    private TextView batteryRow;
+    private TextView installerRow;
+    private TextView accessibilityRow;
+    private TextView audioRow;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -54,18 +58,10 @@ public class PermissionsActivity extends BaseActivity {
         batteryRow = findViewById(R.id.permissionBattery);
         installerRow = findViewById(R.id.permissionInstaller);
         audioRow = findViewById(R.id.permissionAudio);
-        shizukuRow = findViewById(R.id.permissionShizuku);
-        setDescription(accessibilityRow, R.string.permission_accessibility);
-        setDescription(notificationRow, R.string.permission_notifications);
-        setDescription(bluetoothRow, R.string.permission_bluetooth);
-        setDescription(batteryRow, R.string.permission_battery);
-        setDescription(installerRow, R.string.permission_install);
-        setDescription(audioRow, R.string.permission_audio_settings);
-        setDescription(shizukuRow, R.string.permission_shizuku);
 
-        action(accessibilityRow).setOnClickListener(view ->
+        accessibilityRow.setOnClickListener(view ->
                 AccessibilityUtils.openAccessibilitySettings(this));
-        action(notificationRow).setOnClickListener(view -> {
+        notificationRow.setOnClickListener(view -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     && ContextCompat.checkSelfPermission(
                             this,
@@ -84,7 +80,7 @@ public class PermissionsActivity extends BaseActivity {
                 AccessibilityUtils.openNotificationSettings(this);
             }
         });
-        action(bluetoothRow).setOnClickListener(view -> {
+        bluetoothRow.setOnClickListener(view -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                     && ContextCompat.checkSelfPermission(
                             this,
@@ -94,24 +90,20 @@ public class PermissionsActivity extends BaseActivity {
                         Manifest.permission.BLUETOOTH_CONNECT,
                         KEY_BLUETOOTH_PERMISSION_REQUESTED
                 )) {
-                    startActivity(new Intent(
-                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            android.net.Uri.parse("package:" + getPackageName())
-                    ));
+                    openAppSettings();
                 } else {
                     markPermissionRequested(KEY_BLUETOOTH_PERMISSION_REQUESTED);
                     bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT);
                 }
             } else {
-                startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+                startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
             }
         });
-        action(batteryRow).setOnClickListener(view ->
+        batteryRow.setOnClickListener(view ->
                 AccessibilityUtils.openBatterySettings(this));
-        action(installerRow).setOnClickListener(view ->
+        installerRow.setOnClickListener(view ->
                 AccessibilityUtils.openInstallPermissionSettings(this));
-        action(shizukuRow).setOnClickListener(view ->
-                startActivity(new Intent(this, TotalCoverageActivity.class)));
+        audioRow.setOnClickListener(view -> openAppSettings());
     }
 
     @Override
@@ -140,56 +132,43 @@ public class PermissionsActivity extends BaseActivity {
                 == PackageManager.PERMISSION_GRANTED;
         boolean battery = AccessibilityUtils.isIgnoringBatteryOptimizations(this);
         boolean installer = AccessibilityUtils.canRequestPackageInstalls(this);
-        setStatus(accessibilityRow, accessibility);
-        setStatus(notificationRow, notifications);
-        setStatus(bluetoothRow, bluetooth);
-        setStatus(batteryRow, battery);
-        setStatus(installerRow, installer);
-        setStatus(audioRow, ContextCompat.checkSelfPermission(
+        boolean audio = ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.MODIFY_AUDIO_SETTINGS
-        ) == PackageManager.PERMISSION_GRANTED);
-        setStatus(shizukuRow, R.string.permission_optional);
+        ) == PackageManager.PERMISSION_GRANTED;
+
+        setSummary(accessibilityRow, accessibility,
+                R.string.permission_summary_accessibility_on,
+                R.string.permission_summary_accessibility_off);
+        setSummary(notificationRow, notifications,
+                R.string.permission_summary_notifications_on,
+                R.string.permission_summary_notifications_off);
+        setSummary(bluetoothRow, bluetooth,
+                R.string.permission_summary_bluetooth_on,
+                R.string.permission_summary_bluetooth_off);
+        setSummary(batteryRow, battery,
+                R.string.permission_summary_battery_on,
+                R.string.permission_summary_battery_off);
+        setSummary(installerRow, installer,
+                R.string.permission_summary_installer_on,
+                R.string.permission_summary_installer_off);
+        setSummary(audioRow, audio,
+                R.string.permission_summary_audio_on,
+                R.string.permission_summary_audio_off);
+
         bluetoothRow.setVisibility(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                ? View.VISIBLE : View.GONE);
-        boolean notificationBlocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && !notifications
-                && permissionRequestBlocked(
-                        Manifest.permission.POST_NOTIFICATIONS,
-                        KEY_NOTIFICATION_PERMISSION_REQUESTED
-                );
-        action(notificationRow).setText(notifications || notificationBlocked
-                ? R.string.open_notification_settings
-                : R.string.allow_notifications);
-        boolean bluetoothBlocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                && !bluetooth
-                && permissionRequestBlocked(
-                        Manifest.permission.BLUETOOTH_CONNECT,
-                        KEY_BLUETOOTH_PERMISSION_REQUESTED
-                );
-        action(bluetoothRow).setText(bluetooth
-                ? R.string.open_bluetooth_settings
-                : bluetoothBlocked
-                        ? R.string.open_app_settings
-                        : R.string.grant_bluetooth_permission);
-        action(batteryRow).setText(R.string.open_battery_settings);
-        action(installerRow).setText(R.string.open_install_permission_settings);
-        action(accessibilityRow).setText(R.string.open_accessibility_settings);
-        action(audioRow).setVisibility(View.GONE);
-        action(shizukuRow).setText(R.string.manage_shizuku);
+                ? TextView.VISIBLE : TextView.GONE);
     }
 
-    private void setDescription(View row, int description) {
-        ((TextView) row.findViewById(R.id.textPermissionDescription)).setText(description);
+    private void setSummary(TextView row, boolean granted, int grantedText, int deniedText) {
+        row.setText(granted ? grantedText : deniedText);
     }
 
-    private void setStatus(View row, boolean granted) {
-        setStatus(row, granted
-                ? R.string.permission_granted_status : R.string.permission_denied_status);
-    }
-
-    private void setStatus(View row, int statusText) {
-        ((TextView) row.findViewById(R.id.textPermissionStatus)).setText(statusText);
+    private void openAppSettings() {
+        startActivity(new Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName())
+        ));
     }
 
     private boolean permissionRequestBlocked(String permission, String preferenceKey) {
@@ -202,9 +181,5 @@ public class PermissionsActivity extends BaseActivity {
         PresetRepository.get(this).getPreferences().edit()
                 .putBoolean(preferenceKey, true)
                 .apply();
-    }
-
-    private com.google.android.material.button.MaterialButton action(View row) {
-        return row.findViewById(R.id.buttonPermissionAction);
     }
 }
