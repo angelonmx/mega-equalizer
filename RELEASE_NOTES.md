@@ -1,16 +1,17 @@
-# Mega Equalizer 2.1.1
+# Mega Equalizer 2.1.2
 
-Versión `2.1.1` (`versionCode` `2101`).
+Versión `2.1.2` (`versionCode` `2102`).
 
 ## Lo que cambia
 
-- **La pantalla de Permisos muestra un permiso por fila.** Antes cada permiso ocupaba tres elementos: la descripción, el estado y un botón aparte para actuar. Ahora es una sola fila con el texto resuelto, por ejemplo **"Notificaciones permitidas. Haz clic para cambiar."**, y se toca la fila para hacer lo mismo que hacía el botón.
-- **Con TalkBack** cada fila se lee entera, con su estado y su acción, y anuncia "doble toque para activar". Ya no hay elementos sueltos que recorrer dentro de cada permiso.
-- **Shizuku ya no aparece en Permisos.** Su permiso se concede en Cobertura total, así que estaba duplicado. Shizuku sigue funcionando igual: el método de conexión y su permiso se piden desde Cobertura total, como hasta ahora.
+- **La app pide el nombre del archivo antes de exportar o compartir un grupo de presets.** Aparece un diálogo con el nombre escrito por omisión (**mega-equalizer**); escribes el que quieras, aceptas y el archivo se crea con ese nombre y su extensión `.bpbmeq`. Antes el nombre se armaba solo con la fecha.
+- **La copia de configuración completa también pide nombre** antes de exportar, y **ahora se puede compartir** desde **Ajustes → Datos y respaldo** con el botón **Compartir copia de seguridad (.stnmeq)**: pides el nombre, aceptas y se abre el diálogo de Android para elegir con qué app mandarla.
+- **Compartir desde la lista de presets**: el menú de más opciones tiene **Compartir todos los presets**, y cuando hay presets seleccionados, **Compartir seleccionados**. Los dos piden el nombre primero.
+- **Un preset individual no pregunta nada**, porque ya trae su nombre. Igual que antes, al exportarlo o compartirlo se usa el nombre del preset.
 
 ## Cómo se usa
 
-1. Abre **Ajustes → General → Permisos**.
-2. Cada fila dice cómo está ese permiso y qué hace el toque: "Notificaciones bloqueadas. Haz clic para permitirlas.".
-3. Toca la fila. Si Android puede pedir el permiso lo pide en el momento; si ya no se puede pedir, abre la pantalla del sistema que corresponde.
-4. Para Shizuku, entra a **Cobertura total** y elige ahí el método de conexión.
+1. Para un grupo de presets: abre **Presets**, elige **Seleccionar presets**, marca dos o más y toca **Exportar** en la barra de abajo. Escribe el nombre y acepta.
+2. Para compartir ese grupo: con los presets marcados, abre el menú de más opciones y elige **Compartir seleccionados**. Escribe el nombre y acepta.
+3. Para todos los presets de una vez: menú de más opciones → **Exportar todos los presets** o **Compartir todos los presets**.
+4. Para la copia completa: **Ajustes → Datos y respaldo → Exportar todo** o **Compartir copia de seguridad**, con el nombre que quieras.

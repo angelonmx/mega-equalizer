@@ -32,6 +32,7 @@ import com.angelonmx.megaequalizer.data.Preset;
 import com.angelonmx.megaequalizer.data.PresetRepository;
 import com.angelonmx.megaequalizer.service.EqualizerService;
 import com.angelonmx.megaequalizer.ui.PresetAdapter;
+import com.angelonmx.megaequalizer.util.ExportNameDialog;
 import com.angelonmx.megaequalizer.util.ExportNames;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -62,6 +63,7 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     private static final int MENU_DELETE = 7;
     private static final int MENU_CANCEL_SELECTION = 8;
     private static final int MENU_EXPORT_ALL = 9;
+    private static final int MENU_SHARE_SELECTION = 10;
 
     private static final int MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
@@ -207,11 +209,13 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
         menu.add(0, MENU_IMPORT, 0, R.string.import_presets_file);
         menu.add(0, MENU_EXPORT_ALL, 1, R.string.export_all_presets);
         if (!selectionMode) {
-            menu.add(0, MENU_SELECT, 2, R.string.select_presets);
+            menu.add(0, MENU_SHARE, 2, R.string.share_all_presets);
+            menu.add(0, MENU_SELECT, 3, R.string.select_presets);
         } else {
-            menu.add(0, MENU_SELECT_ALL, 2, R.string.select_all_presets);
-            menu.add(0, MENU_CLEAR_SELECTION, 3, R.string.deselect_all_presets);
-            menu.add(0, MENU_CANCEL_SELECTION, 4, R.string.cancel_selection);
+            menu.add(0, MENU_SHARE_SELECTION, 2, R.string.share_selected_presets);
+            menu.add(0, MENU_SELECT_ALL, 3, R.string.select_all_presets);
+            menu.add(0, MENU_CLEAR_SELECTION, 4, R.string.deselect_all_presets);
+            menu.add(0, MENU_CANCEL_SELECTION, 5, R.string.cancel_selection);
         }
         popup.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
@@ -236,6 +240,9 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
                     exportSelected();
                     return true;
                 case MENU_SHARE:
+                    shareAllPresets();
+                    return true;
+                case MENU_SHARE_SELECTION:
                     shareSelected();
                     return true;
                 case MENU_DELETE:
@@ -407,16 +414,38 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
             Toast.makeText(this, R.string.no_presets_selected, Toast.LENGTH_SHORT).show();
             return;
         }
-        pendingExport = new ArrayList<>(selected);
         if (selected.size() == 1) {
-            pendingExportExtension = PpqFormat.EXTENSION;
-            pendingExportFileName = fileNameFor(selected);
-            createPresetDocumentLauncher.launch(pendingExportFileName);
-        } else {
-            pendingExportExtension = PpqFormat.BUNDLE_EXTENSION;
-            pendingExportFileName = fileName();
-            createBundleDocumentLauncher.launch(pendingExportFileName);
+            // Un preset individual ya trae su nombre: no se pregunta.
+            launchExport(selected, fileNameFor(selected), PpqFormat.EXTENSION);
+            return;
         }
+        List<Preset> group = new ArrayList<>(selected);
+        promptBundleName(R.string.export_all_filename_title, fileName ->
+                launchExport(group, fileName, PpqFormat.BUNDLE_EXTENSION));
+    }
+
+    /** Abre el selector de destino con el nombre que ya eligió el usuario. */
+    private void launchExport(List<Preset> presets, String fileName, String extension) {
+        pendingExport = new ArrayList<>(presets);
+        pendingExportExtension = extension;
+        pendingExportFileName = fileName;
+        if (PpqFormat.EXTENSION.equals(extension)) {
+            createPresetDocumentLauncher.launch(fileName);
+        } else {
+            createBundleDocumentLauncher.launch(fileName);
+        }
+    }
+
+    /** Pregunta el nombre del archivo para un grupo de presets o la copia completa. */
+    private void promptBundleName(int titleRes, ExportNameDialog.Callback callback) {
+        ExportNameDialog.show(
+                this,
+                titleRes,
+                R.string.export_all_filename_hint,
+                getString(R.string.default_export_name),
+                PpqFormat.BUNDLE_EXTENSION,
+                callback
+        );
     }
 
     private void writeExport(Uri uri, List<Preset> presets, String exportName, String extension) {
@@ -446,7 +475,21 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
             Toast.makeText(this, R.string.no_presets_selected, Toast.LENGTH_SHORT).show();
             return;
         }
-        sharePresets(selected, fileNameFor(selected));
+        if (selected.size() == 1) {
+            sharePresets(selected, fileNameFor(selected));
+            return;
+        }
+        List<Preset> group = new ArrayList<>(selected);
+        promptBundleName(R.string.share_presets_title, fileName -> sharePresets(group, fileName));
+    }
+
+    private void shareAllPresets() {
+        List<Preset> presets = repository.getPresets();
+        if (presets.isEmpty()) {
+            Toast.makeText(this, R.string.ppq_error_no_presets, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        promptBundleName(R.string.share_presets_title, fileName -> sharePresets(presets, fileName));
     }
 
     private void sharePresets(List<Preset> presets, String sharedFileName) {
@@ -542,8 +585,7 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
     }
 
     private String safeFileBaseName(String value) {
-        String base = value == null ? "" : value.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
-        return TextUtils.isEmpty(base) ? getString(R.string.app_name) : base;
+        return ExportNames.safeBaseName(value, getString(R.string.app_name));
     }
 
     private void promptExportAll() {
@@ -552,35 +594,8 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
             Toast.makeText(this, R.string.ppq_error_no_presets, Toast.LENGTH_SHORT).show();
             return;
         }
-        EditText nameInput = new EditText(this);
-        nameInput.setSingleLine(true);
-        nameInput.setHint(R.string.export_all_filename_hint);
-        nameInput.setText("mega-equalizer");
-        nameInput.setSelectAllOnFocus(true);
-        int padding = getResources().getDimensionPixelSize(R.dimen.space_m);
-        nameInput.setPadding(padding, padding, padding, padding);
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.export_all_filename_title)
-                .setView(nameInput)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.export_all_presets, (dialog, which) -> {
-                    String base = nameInput.getText() == null
-                            ? ""
-                            : nameInput.getText().toString().trim();
-                    if (TextUtils.isEmpty(base)) {
-                        showError(R.string.export_error_title,
-                                getString(R.string.export_all_filename_empty));
-                        return;
-                    }
-                    pendingExport = new ArrayList<>(presets);
-                    pendingExportExtension = PpqFormat.BUNDLE_EXTENSION;
-                    pendingExportFileName = ExportNames.withExtension(
-                            safeFileBaseName(base),
-                            PpqFormat.BUNDLE_EXTENSION
-                    );
-                    createBundleDocumentLauncher.launch(pendingExportFileName);
-                })
-                .show();
+        promptBundleName(R.string.export_all_filename_title, fileName ->
+                launchExport(presets, fileName, PpqFormat.BUNDLE_EXTENSION));
     }
 
     private void showError(int titleRes, String message) {

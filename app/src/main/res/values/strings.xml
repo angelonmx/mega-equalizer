@@ -88,7 +88,7 @@
     <string name="preset_not_selected_state">No seleccionado</string>
     <string name="import_presets_file">Importar archivo de preset</string>
     <string name="export_selected_presets">Exportar seleccionados (.bpbmeq)</string>
-    <string name="share_selected_presets">Compartir seleccionados (.bpbmeq)</string>
+    <string name="share_selected_presets">Compartir seleccionados</string>
     <string name="delete_selected_presets">Eliminar seleccionados</string>
     <string name="delete_selected_title">Eliminar presets</string>
     <string name="delete_selected_message">¿Quieres eliminar los presets seleccionados (%1$d)? También se quitarán sus asignaciones y ajustes por aplicación.</string>
@@ -626,6 +626,8 @@
     <string name="export_all_filename_title">Nombre del archivo de exportación</string>
     <string name="export_all_filename_hint">Nombre del archivo (.bpbmeq)</string>
     <string name="export_all_filename_empty">Escribe un nombre de archivo válido</string>
+    <string name="default_export_name">mega-equalizer</string>
+    <string name="share_all_presets">Compartir todos los presets</string>
     <string name="share_preset">Compartir</string>
     <string name="copy_to_clipboard">Copiar al portapapeles</string>
     <string name="preset_copied_clipboard">Preset «%1$s» copiado al portapapeles</string>
@@ -636,6 +638,12 @@
     <string name="settings_subsection_appearance">Apariencia</string>
     <string name="settings_subsection_equalizer">Ajustes de ecualización</string>
     <string name="export_full_backup">Exportar todo (.stnmeq)</string>
+    <string name="share_full_backup">Compartir copia de seguridad (.stnmeq)</string>
+    <string name="backup_filename_title">Nombre de la copia de seguridad</string>
+    <string name="backup_filename_hint">Nombre del archivo (.stnmeq)</string>
+    <string name="backup_share_title">Compartir copia de seguridad</string>
+    <string name="backup_share_subject">Copia de seguridad de Mega Equalizer</string>
+    <string name="backup_share_started_format">Compartiendo la copia de seguridad %1$s.</string>
     <string name="import_full_backup">Importar respaldo (.stnmeq)</string>
     <string name="backup_export_success">Respaldo completo exportado en %1$s</string>
     <string name="backup_import_success">Respaldo completo (.stnmeq) restaurado correctamente</string>

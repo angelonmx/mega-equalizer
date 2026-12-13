@@ -1,5 +1,6 @@
-Novedades de Mega Equalizer 2.1.1
+Novedades de Mega Equalizer 2.1.2
 
-• La pantalla de Permisos ahora muestra un permiso por fila, con el texto resuelto: "Notificaciones permitidas. Haz clic para cambiar". Toca la fila para hacer lo que antes hacía el botón.
-• Con TalkBack cada fila se lee completa, con su estado y su acción, y anuncia "doble toque para activar".
-• Shizuku ya no aparece en Permisos porque su permiso se concede en Cobertura total. Shizuku sigue funcionando igual y su permiso se sigue pidiendo desde Cobertura total.
+• Al exportar o compartir un grupo de presets, la app pide el nombre del archivo antes de crearlo. Escribes el nombre, aceptas y el archivo se crea con su extensión .bpbmeq.
+• La copia de configuración completa también pide nombre antes de exportar, y ahora se puede compartir desde Ajustes, Datos y respaldo con el botón "Compartir copia de seguridad".
+• En el menú de más opciones de la lista de presets están "Compartir todos los presets" y, con presets seleccionados, "Compartir seleccionados". Los dos piden el nombre primero.
+• Un preset individual no pregunta nada: ya trae su nombre.

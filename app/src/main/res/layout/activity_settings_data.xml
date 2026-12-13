@@ -63,6 +63,14 @@
                             android:text="@string/export_full_backup" />
 
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/buttonShareBackup"
+                            style="@style/Widget.MegaEqualizer.Button.Secondary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_xs"
+                            android:text="@string/share_full_backup" />
+
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/buttonImportBackup"
                             style="@style/Widget.MegaEqualizer.Button.Secondary"
                             android:layout_width="wrap_content"

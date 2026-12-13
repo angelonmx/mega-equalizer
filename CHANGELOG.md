@@ -2,6 +2,15 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.1.2 - 2026-12-13
+
+### Nombre del archivo al exportar y compartir
+
+- Antes de exportar o compartir un grupo de presets, la app pide el nombre del archivo en un diálogo, con **mega-equalizer** escrito por omisión. Al aceptar se crea el archivo con ese nombre y su extensión `.bpbmeq`; antes el nombre se armaba solo con la fecha.
+- La copia de configuración completa también pide nombre antes de exportar, y **se puede compartir** desde **Ajustes → Datos y respaldo** con el botón nuevo **Compartir copia de seguridad (.stnmeq)**.
+- La lista de presets gana **Compartir todos los presets** y **Compartir seleccionados** en el menú de más opciones; los dos piden el nombre primero.
+- Un preset individual no pregunta nada: ya trae su nombre, así que se exporta y se comparte como antes.
+
 ## 2.1.1 - 2026-12-11
 
 ### Permisos con una fila por permiso

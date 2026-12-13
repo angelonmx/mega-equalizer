@@ -24,6 +24,12 @@ public final class ExportNames {
     private ExportNames() {
     }
 
+    /** Limpia un nombre escrito por el usuario para usarlo como nombre de archivo. */
+    public static String safeBaseName(String value, String fallback) {
+        String base = value == null ? "" : value.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
+        return TextUtils.isEmpty(base) ? fallback : base;
+    }
+
     /** Devuelve {@code base} terminado en {@code extension}, sin repetirla. */
     public static String withExtension(String base, String extension) {
         String name = base == null ? "" : base.trim();
