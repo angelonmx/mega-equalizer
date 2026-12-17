@@ -1,6 +1,6 @@
-Novedades de Mega Equalizer 2.1.2
+Novedades de Mega Equalizer 2.1.3
 
-• Al exportar o compartir un grupo de presets, la app pide el nombre del archivo antes de crearlo. Escribes el nombre, aceptas y el archivo se crea con su extensión .bpbmeq.
-• La copia de configuración completa también pide nombre antes de exportar, y ahora se puede compartir desde Ajustes, Datos y respaldo con el botón "Compartir copia de seguridad".
-• En el menú de más opciones de la lista de presets están "Compartir todos los presets" y, con presets seleccionados, "Compartir seleccionados". Los dos piden el nombre primero.
-• Un preset individual no pregunta nada: ya trae su nombre.
+• Al elegir "Editar" en un preset, ahora se abre el editor directamente. Antes aparecía un segundo diálogo con las mismas opciones y había que elegir Editar otra vez.
+• Lo mismo con la acción "Editar" del menú de acciones de TalkBack: abre el editor sin pasar por otro diálogo.
+• Las demás acciones del preset siguen igual: activar, duplicar, copiar al portapapeles, compartir y eliminar.
+• Al volver del editor, la lista de presets se actualiza y no se abre ningún diálogo.

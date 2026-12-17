@@ -2,6 +2,14 @@
 
 Todas las versiones publicadas de Mega Equalizer.
 
+## 2.1.3 - 2026-12-16
+
+### Editar un preset abre el editor, sin un segundo diálogo
+
+- Antes, al elegir **Editar** en el diálogo de acciones de un preset aparecía otro diálogo con las mismas opciones (activar, editar, eliminar), y había que elegir Editar otra vez. Ahora **Editar abre el editor directamente**, tanto desde el diálogo como desde la acción **Editar** del menú de acciones de TalkBack.
+- El resto de las acciones del diálogo no cambia: activar, duplicar, copiar al portapapeles, compartir y eliminar siguen igual.
+- Al volver del editor, la lista se actualiza y no se vuelve a abrir ningún diálogo.
+
 ## 2.1.2 - 2026-12-13
 
 ### Nombre del archivo al exportar y compartir

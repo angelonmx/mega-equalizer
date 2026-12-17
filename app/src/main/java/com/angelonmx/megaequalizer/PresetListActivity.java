@@ -609,33 +609,14 @@ public class PresetListActivity extends BaseActivity implements PresetAdapter.Li
 
     @Override
     public void onEdit(Preset preset) {
+        if (preset == null) {
+            return;
+        }
         if (selectionMode) {
             adapter.toggleSelection(preset);
             return;
         }
-        showPresetActionsDialog(preset);
-    }
-
-    /** Double-tap on a preset: same actions as the TalkBack actions menu. */
-    private void showPresetActionsDialog(Preset preset) {
-        CharSequence[] actions = {
-                getString(R.string.action_activate),
-                getString(R.string.edit),
-                getString(R.string.delete)
-        };
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(preset.name)
-                .setItems(actions, (dialog, which) -> {
-                    if (which == 0) {
-                        onActivate(preset);
-                    } else if (which == 1) {
-                        openEditor(preset);
-                    } else {
-                        confirmDelete(preset);
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        openEditor(preset);
     }
 
     private void openEditor(Preset preset) {
